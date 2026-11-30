@@ -536,6 +536,22 @@ def _merge_calls(
     return ops, unresolved
 
 
+def _limit_axis(values: list[str], limit: int) -> list[str]:
+    """The first `limit` values of an axis in sorted order; an `absent` value (an optional input left out) is kept."""
+    kept = sorted(values)[:limit]
+    if "absent" in values and "absent" not in kept and limit > 0:
+        kept = [*kept[: limit - 1], "absent"]
+    return kept
+
+
+def _header_values(ix: Json, name: str) -> list[str] | None:
+    """A pact header as a list of strings: v2/v3/v4 pacts hold a string or a list (None when not sent)."""
+    v = ix["headers"].get(name.lower())
+    if v is None:
+        return None
+    return [_scalar(x) for x in v] if isinstance(v, list) else [_scalar(v)]
+
+
 def _ix_sends(ix: Json, key: str, value: str | None) -> bool:
     where, _, name = key.partition(":")
     if where == "path":
@@ -544,8 +560,8 @@ def _ix_sends(ix: Json, key: str, value: str | None) -> bool:
         vals = ix["query"].get(name)
         return vals is not None and (value is None or value in vals)
     if where == "header":
-        v = ix["headers"].get(name.lower())
-        return v is not None and (value is None or _scalar(v) == value)
+        vals = _header_values(ix, name)
+        return vals is not None and (value is None or value in vals)
     if where == "body":
         found, v = _get_path(ix["reqBody"], name)
         return found and (value is None or _scalar(v) == value)
@@ -686,7 +702,15 @@ def build_artifact(
         shown: list[str] = []
         statuses = [success] + [s for s in op["handled"] if s != success]
         for status in statuses:
-            reason = _exclusion_reason(status, policy_excluded) if status != success else None
+            reason = (
+                _exclusion_reason(status, policy_excluded)
+                if status != success
+                else (
+                    f"status {status} excluded by policy (excludeStatuses)"
+                    if status.upper() in policy_excluded
+                    else None
+                )
+            )
             covering = [ix for ix in ixs if _status_matches(ix["status"], status)]
             if reason:
                 state = "waived"
@@ -855,13 +879,17 @@ def build_artifact(
         # optional inputs (present/absent) and the handled responses (Rule H8).
         axes: dict[str, list[str]] = {k: v for k, v in param_values.items() if len(v) >= 2}
         for k in sorted(op["optional"]):
-            if not param_values.get(k):
-                axes[k] = ["absent", "present"]
-        live = [s for s in statuses if not _exclusion_reason(s, policy_excluded) or s == success]
+            vals = param_values.get(k)
+            axes[k] = [*vals, "absent"] if vals else ["absent", "present"]
+        live = [
+            s
+            for s in statuses
+            if not _exclusion_reason(s, policy_excluded) or (s == success and s.upper() not in policy_excluded)
+        ]
         if len(live) >= 2:
             axes["response"] = sorted(live)
 
-        input_axes = {k: sorted(v)[:large_enum_limit] for k, v in axes.items() if k != "response"}
+        input_axes = {k: _limit_axis(v, large_enum_limit) for k, v in axes.items() if k != "response"}
         if len(input_axes) >= 2:  # Rule H8: only where the code really varies its inputs
             cross, cross_states = _cross_coverage(ixs, input_axes, axes, op["optional"], param_values, test_ref)
             if any(len(axes[k]) > large_enum_limit for k in input_axes):
@@ -873,7 +901,7 @@ def build_artifact(
             i["provenance"]["evidence"] == "declared" for i in items if i["level"] in ("validInput", "response")
         )
         if len(axes) >= 2 and has_gap:
-            limited = {k: sorted(v)[:large_enum_limit] for k, v in axes.items()}
+            limited = {k: _limit_axis(v, large_enum_limit) for k, v in axes.items()}
             seen: set[tuple[tuple[str, str], tuple[str, str]]] = set()
             for ix in ixs:
                 sent: dict[str, str] = {
@@ -1047,8 +1075,11 @@ def _axis_value(
     """The value an interaction takes on one covering-array axis (None when it does not say)."""
     if name == "response":
         return next((s for s in axes[name] if _status_matches(ix["status"], s)), None)
-    if name in optional and not values.get(name):
-        return "present" if _ix_sends(ix, name, None) else "absent"
+    if name in optional:
+        if not _ix_sends(ix, name, None):
+            return "absent"
+        if not values.get(name):
+            return "present"
     v = _value_sent(ix, name)
     return None if v is None else _scalar(v)
 
@@ -1059,7 +1090,8 @@ def _value_sent(ix: Json, key: str) -> Any:
         vals = ix["query"].get(name)
         return vals[0] if vals else None
     if where == "header":
-        return ix["headers"].get(name.lower())
+        vals = _header_values(ix, name)
+        return vals[0] if vals else None
     if where == "body":
         found, v = _get_path(ix["reqBody"], name)
         return v if found else None

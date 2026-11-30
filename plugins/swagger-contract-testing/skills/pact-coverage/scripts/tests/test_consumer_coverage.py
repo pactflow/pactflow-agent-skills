@@ -1023,3 +1023,84 @@ def test_generated_artifacts_always_validate(name, manifest):
         art = cc.build_artifact(manifest, interactions)
         errors = list(jsonschema.Draft202012Validator(schema).iter_errors(art))
         assert not errors, f"{name}: {errors[0].message}"
+
+
+def _pix(**kw):
+    base = {
+        "pact": "p.json",
+        "description": "d",
+        "providerStates": [],
+        "method": "GET",
+        "path": "/a",
+        "query": {},
+        "headers": {},
+        "reqBody": None,
+        "status": 200,
+        "respBody": None,
+    }
+    return {**base, **kw}
+
+
+@pytest.mark.parametrize("sent", ["fast", ["fast"], ["fast", "other"]], ids=["string", "list", "list of two"])
+def test_header_value_matches_whether_the_pact_holds_a_string_or_a_list(sent):
+    m = {
+        "commit": "c1",
+        "calls": [
+            {
+                "method": "GET",
+                "path": "/a",
+                "successStatus": "200",
+                "inputs": {"headers": [{"name": "X-Speed", "values": ["fast", "slow"]}]},
+            }
+        ],
+    }
+    art = cc.build_artifact(m, [_pix(headers={"x-speed": sent})])
+    ev = {i["id"]: i["provenance"]["evidence"] for i in art["operations"][0]["items"] if i["level"] == "validInput"}
+    assert ev["GET /a#input:header:X-Speed=fast"] == "asserted"
+    assert ev["GET /a#input:header:X-Speed=slow"] == "declared"
+
+
+def test_exclude_statuses_applies_to_the_success_response_too():
+    m = {"commit": "c1", "calls": [{"method": "GET", "path": "/a", "successStatus": "200", "handledStatuses": ["404"]}]}
+    art = cc.build_artifact(m, [_pix()], exclude_statuses=["200"])
+    items = {i["id"]: i["provenance"] for i in art["operations"][0]["items"] if i["level"] == "response"}
+    assert items["GET /a#response:200"]["evidence"] == "waived"
+    assert "excludeStatuses" in items["GET /a#response:200"]["waiver"]["reason"]
+    assert art["totals"]["responses"]["waived"] == 1 and art["totals"]["responses"]["total"] == 2
+    # not excluded: the success response is still measured
+    art = cc.build_artifact(m, [_pix()])
+    assert {i["provenance"]["evidence"] for i in art["operations"][0]["items"] if i["id"] == "GET /a#response:200"} == {
+        "asserted"
+    }
+
+
+def test_optional_input_with_values_has_both_the_value_and_the_presence_axis():
+    m = {
+        "commit": "c1",
+        "calls": [
+            {
+                "method": "GET",
+                "path": "/a",
+                "successStatus": "200",
+                "inputs": {
+                    "parameters": [
+                        {"name": "filter", "in": "query", "values": ["a", "b"], "optional": True},
+                        {"name": "sort", "in": "query", "values": ["x", "y"]},
+                    ]
+                },
+            }
+        ],
+    }
+    ixs = [_pix(query={"filter": ["a"], "sort": ["x"]}), _pix(description="e", query={"sort": ["y"]})]
+    art = cc.build_artifact(m, ixs)
+    op = art["operations"][0]
+    pair = op["crossCoverage"]["fieldPairs"][0]
+    assert pair["total"] == 6  # filter {a, b, absent} x sort {x, y}
+    assert {tuple(c["values"]) for c in pair["covered"]} == {("a", "x"), ("absent", "y")}
+    rows = op["suggestions"]["coveringArray"]["rows"]
+    assert any(r["query:filter"] == "absent" for r in rows) or any(r["query:filter"] == "b" for r in rows)
+
+
+def test_large_enum_limit_keeps_the_absent_value():
+    assert cc._limit_axis(["1", "2", "3", "4", "5", "6", "absent"], 5)[-1] == "absent"
+    assert cc._limit_axis(["a", "b"], 0) == []
