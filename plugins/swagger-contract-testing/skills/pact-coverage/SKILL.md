@@ -25,7 +25,7 @@ metadata:
 
 > **Two flows live in this file.**
 > - **Consumer coverage artifact** (`scripts/consumer_coverage.py`): the consumer's code sets the denominator, a spec is
->   optional, the script always exits 0 and publishes the shared artifact. Start at
+>   optional, and the script only ever writes an artifact that validates against the schema. Start at
 >   [Consumer coverage artifact](#consumer-coverage-artifact-schema-100). The spec and pact selection steps in this file
 >   (`AskUserQuestion` prompts, "you MUST follow one of these paths") do **not** apply to it.
 > - **Spec-driven report** (`scripts/parse_pact_coverage.py`): the provider spec sets the denominator and the exit code is
@@ -343,12 +343,12 @@ call, not across the repo. Record what the code reads, not the spec's `required[
 `contract-testing_get_latest_pacticipant_version` for the version number, then `get_bdct_provider_contract`; the OAS is
 `_embedded.providerContract.content` (a YAML string). Do not use the consumer's own generated spec.
 
-**4. Calculate** (plain script, deterministic, **always exits 0**; never fails the build):
+**4. Calculate** (plain script, deterministic). **The artifact is always schema-valid or it is not written:**
 
 ```bash
 uv run <skill dir>/scripts/consumer_coverage.py --manifest consumer-manifest.json --pacts "pacts/*.json" \
   [--spec provider-openapi.yaml] [--locations full|hashed|none] [--exclude-statuses 418] \
-  [--pairwise-cap 20] [--verifications verifications.json] [--check] [--strict] --out coverage-artifact.json
+  [--pairwise-cap 20] [--verifications verifications.json] [--strict] --out coverage-artifact.json
 # no pacts on purpose:     --no-pacts           (instead of --pacts)
 # pact from a broker:      --broker-url URL [--consumer C] [--provider P]
 # broker first, no manifest yet: --fetch-only --broker-url URL --save-pacts DIR --consumer C --provider P
@@ -356,10 +356,15 @@ uv run <skill dir>/scripts/consumer_coverage.py --manifest consumer-manifest.jso
 ```
 
 - Run it with absolute paths: relative ones resolve against the directory you run it from.
-- A failure prints `consumer coverage skipped: ...` on stderr and exits 0, so a broken manifest looks like zero
-  coverage. `--strict` exits 1 instead; use it in CI if you want a gate.
-- It prints a self-check: locations, items without `derivedFrom`, and why a level is n/a. `--check` also validates the
-  artifact against the schema (`jsonschema` is a script dependency, so plain `uv run` works). Its `warnings` list names
+- **Schema gate.** Every artifact is validated against the pinned schema before it is written. If it does not validate, the
+  script writes **nothing**, prints `consumer coverage INVALID, NO artifact written` with the failing paths, and exits **2**
+  (with or without `--strict`). Read the errors, fix the manifest, and run the script again. Repeat until it exits 0 and
+  prints `schema check: valid`. Never hand-edit the artifact, never publish one that did not come from a run that printed
+  `schema check: valid`, and never keep a file from an earlier run after a run exits 2. (`--check` is still accepted; it
+  does nothing now.)
+- Any other failure (an unreadable manifest, for example) prints `consumer coverage skipped: ...` on stderr and exits 0, so a
+  broken manifest can look like zero coverage; `--strict` exits 1 instead. Check that the run printed `schema check: valid`.
+- It prints a self-check: locations, items without `derivedFrom`, and why a level is n/a. Its `warnings` list names
   unknown manifest keys, template syntax left in a path (`${id}`), call sites without a symbol, `tests` keys that
   match no interaction, interactions with no `tests` entry, and pacts built from another commit.
 - `--pacts` files for another provider or consumer than the manifest names are skipped and reported.

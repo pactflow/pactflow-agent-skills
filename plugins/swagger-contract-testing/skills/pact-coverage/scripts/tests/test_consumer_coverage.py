@@ -679,12 +679,46 @@ def test_strict_exits_one_on_failure_default_exits_zero(tmp_path):
     assert cc.main(["--manifest", missing, "--no-pacts", "--quiet", "--strict"]) == 1
 
 
-def test_check_flag_validates_against_the_schema(tmp_path, capsys):
+def test_schema_check_always_runs_without_the_flag(tmp_path, capsys):
     pytest.importorskip("jsonschema")
-    cc.main(
+    out = tmp_path / "a.json"
+    rc = cc.main(["--manifest", _manifest_file(tmp_path), "--no-pacts", "--out", str(out), "--quiet"])
+    assert rc == 0 and out.exists()
+    assert "schema check: valid" in capsys.readouterr().err
+
+
+def test_invalid_artifact_is_never_written_and_exits_2(tmp_path, capsys, monkeypatch):
+    pytest.importorskip("jsonschema")
+    real = cc.build_artifact
+
+    def broken(*a, **k):
+        art = real(*a, **k)
+        del art["schemaVersion"]
+        art["operations"][0]["items"][0]["provenance"]["evidence"] = "tested"
+        return art
+
+    monkeypatch.setattr(cc, "build_artifact", broken)
+    out = tmp_path / "a.json"
+    rc = cc.main(["--manifest", _manifest_file(tmp_path), "--no-pacts", "--out", str(out), "--quiet"])
+    err = capsys.readouterr().err
+    assert rc == 2 and not out.exists()
+    assert "INVALID, NO artifact written" in err and "schemaVersion" in err and "run the script again" in err
+
+
+def test_invalid_artifact_exits_2_even_without_strict_and_writes_nothing_to_stdout(tmp_path, capsys, monkeypatch):
+    pytest.importorskip("jsonschema")
+    real = cc.build_artifact
+    monkeypatch.setattr(cc, "build_artifact", lambda *a, **k: {**real(*a, **k), "participant": {"role": "x"}})
+    assert cc.main(["--manifest", _manifest_file(tmp_path), "--no-pacts", "--quiet"]) == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_check_flag_is_still_accepted(tmp_path, capsys):
+    pytest.importorskip("jsonschema")
+    rc = cc.main(
         ["--manifest", _manifest_file(tmp_path), "--no-pacts", "--out", str(tmp_path / "a.json"), "--check", "--quiet"]
     )
-    assert "schema check: valid" in capsys.readouterr().err
+    assert rc == 0 and "schema check: valid" in capsys.readouterr().err
 
 
 def test_spec_is_recorded_with_file_name_and_hash(tmp_path):
@@ -922,3 +956,70 @@ def test_body_warning_ignores_parents_of_listed_nested_fields_and_groups_per_ope
     body_warnings = [w for w in art["warnings"] if "does not list" in w]
     assert len(body_warnings) == 1
     assert "admins" in body_warnings[0] and "grant_type" in body_warnings[0] and "members" not in body_warnings[0]
+
+
+def _variant_manifests():
+    call = {"method": "GET", "path": "/a/{id}", "callSite": {"file": "a.ts", "line": 1, "symbol": "A.b"}}
+    yield (
+        "no calls (message-only provider)",
+        {"commit": "c1", "consumer": {"name": "c"}, "provider": {"name": "p"}, "calls": []},
+    )
+    yield (
+        "202 with pinned 200",
+        {"commit": "c1", "calls": [{**call, "successStatus": "200", "handledStatuses": ["202", "non-2XX"]}]},
+    )
+    yield "int statuses", {"commit": "c1", "calls": [{**call, "successStatus": 200, "handledStatuses": [404, 500]}]}
+    yield (
+        "unresolved call",
+        {"commit": "c1", "calls": [{"unresolvedReason": "runtime url", "callSite": call["callSite"]}]},
+    )
+    yield (
+        "reads and pass-through",
+        {
+            "commit": "c1",
+            "calls": [
+                {**call, "successStatus": "200", "responseFields": {"200": ["a.b", "[].x"]}, "passThrough": ["404"]}
+            ],
+        },
+    )
+    yield (
+        "inputs and optional",
+        {
+            "commit": "c1",
+            "calls": [
+                {
+                    **call,
+                    "inputs": {
+                        "parameters": [
+                            {"name": "q", "in": "query", "values": ["a", "b"]},
+                            {"name": "r", "in": "query", "optional": True},
+                        ],
+                        "body": [{"name": "x"}, {"name": "y[].z", "optional": True}],
+                        "headers": [{"name": "x-k", "values": ["1", "2"]}],
+                    },
+                }
+            ],
+        },
+    )
+
+
+@pytest.mark.parametrize("name,manifest", list(_variant_manifests()), ids=lambda v: v if isinstance(v, str) else "")
+def test_generated_artifacts_always_validate(name, manifest):
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads(SCHEMA.read_text())
+    ix = {
+        "pact": "p.json",
+        "description": "d",
+        "providerStates": [],
+        "method": "GET",
+        "path": "/a/1",
+        "query": {"q": ["a"]},
+        "headers": {},
+        "reqBody": {"x": 1},
+        "status": 200,
+        "respBody": {"a": {"b": 1}},
+    }
+    for interactions in ([], [ix]):
+        art = cc.build_artifact(manifest, interactions)
+        errors = list(jsonschema.Draft202012Validator(schema).iter_errors(art))
+        assert not errors, f"{name}: {errors[0].message}"

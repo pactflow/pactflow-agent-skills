@@ -17,7 +17,9 @@ given, only adds detail to operations the code already calls.
 
 Discovery (an agent or code-intelligence tool) writes a manifest tied to a commit; this script is a
 plain, deterministic calculation over that manifest: the same inputs always give the same output
-(no timestamps, no random ids). It NEVER fails the build: it always exits 0.
+(no timestamps, no random ids). An artifact that does not validate against the schema is never written: the script
+prints the schema errors and exits 2, and the manifest must be fixed and the script run again. Any other failure
+prints a message and exits 0 (1 with --strict), so a problem outside the schema never fails a build.
 
 Usage:
   uv run consumer_coverage.py --manifest consumer-manifest.json --pacts "pacts/*.json" \\
@@ -1134,18 +1136,16 @@ def format_summary(artifact: Json, reads_deliberate: bool = False) -> str:
     )
 
 
-def _schema_check(artifact: Json) -> str:
+def _schema_errors(artifact: Json) -> list[str]:
+    """Schema errors for the artifact (empty when valid). An unvalidatable artifact is reported as an error."""
     try:
         import jsonschema  # type: ignore[import-untyped]
     except ImportError:
-        return "schema check skipped: jsonschema is not installed (uv run --with jsonschema ...)"
+        return ["jsonschema is not installed, so the artifact cannot be validated (run with `uv run`)"]
     schema_path = Path(__file__).resolve().parent.parent / "references" / "coverage-artifact-1.0.0.schema.json"
-    errors = list(jsonschema.Draft202012Validator(json.loads(schema_path.read_text())).iter_errors(artifact))
-    return (
-        "schema check: valid"
-        if not errors
-        else f"schema check: {len(errors)} error(s), first: {errors[0].message[:160]}"
-    )
+    validator = jsonschema.Draft202012Validator(json.loads(schema_path.read_text()))
+    errors = sorted(validator.iter_errors(artifact), key=lambda e: [str(x) for x in e.absolute_path])
+    return [f"{'/'.join(str(x) for x in e.absolute_path) or '(root)'}: {e.message[:200]}" for e in errors]
 
 
 def _fetch_only(args: argparse.Namespace) -> int:
@@ -1192,12 +1192,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--broker-token", help="broker bearer token (default: PACT_BROKER_TOKEN)")
     parser.add_argument("--consumer", help="consumer pacticipant (default: manifest consumer.name)")
     parser.add_argument("--provider", help="provider pacticipant (default: manifest provider.name)")
-    parser.add_argument("--strict", action="store_true", help="exit 1 when the calculation fails (default: always 0)")
     parser.add_argument(
-        "--check",
+        "--strict",
         action="store_true",
-        help="validate the artifact against the 1.0.0 schema (jsonschema is a script dependency)",
+        help="exit 1 when the calculation fails (default 0); an invalid artifact always exits 2",
     )
+    parser.add_argument("--check", action="store_true", help="accepted for compatibility: the schema check always runs")
     parser.add_argument("--spec", help="optional provider OpenAPI spec (adds detail only)")
     parser.add_argument("--locations", choices=["full", "hashed", "none"], default="full")
     parser.add_argument("--exclude-statuses", nargs="*", default=[])
@@ -1280,6 +1280,18 @@ def main(argv: list[str] | None = None) -> int:
             notes,
             skipped_pacts,
         )
+        schema_errors = _schema_errors(artifact)
+        if schema_errors:
+            print(
+                f"consumer coverage INVALID, NO artifact written: {len(schema_errors)} schema error(s). "
+                "Fix the manifest and run the script again.",
+                file=sys.stderr,
+            )
+            for err in schema_errors[:8]:
+                print(f"  - {err}", file=sys.stderr)
+            if len(schema_errors) > 8:
+                print(f"  ... and {len(schema_errors) - 8} more", file=sys.stderr)
+            return 2
         text = json.dumps(artifact, indent=2) + "\n"
         if args.out:
             Path(args.out).write_text(text)
@@ -1291,8 +1303,7 @@ def main(argv: list[str] | None = None) -> int:
                 for c in (manifest.get("calls") or [])
             )
             print(format_summary(artifact, deliberate), file=sys.stderr)
-        if args.check:
-            print(_schema_check(artifact), file=sys.stderr)
+        print("schema check: valid", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - the coverage step must never fail the build
         print(f"consumer coverage skipped, NO artifact written: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1 if args.strict else 0
