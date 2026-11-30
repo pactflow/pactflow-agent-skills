@@ -817,3 +817,68 @@ def test_summary_warnings_are_not_truncated(checkout):
     art = json.loads(json.dumps(checkout))
     art["warnings"] = ["x" * 300]
     assert "x" * 300 in cc.format_summary(art)
+
+
+def test_saved_broker_pact_keeps_broker_origin(tmp_path):
+    pact = {
+        "consumer": {"name": "c"},
+        "provider": {"name": "p"},
+        "_links": {"pb:consumer-version": {"name": "abc1234"}},
+        "interactions": [],
+    }
+    f = tmp_path / "c-p.json"
+    f.write_text(json.dumps(pact))
+    _, infos = cc.load_pacts([str(f)])
+    assert infos[0]["from"] == "broker" and infos[0]["consumerVersion"] == "abc1234"
+
+
+def test_plain_pact_file_stays_a_file(tmp_path):
+    f = tmp_path / "c-p.json"
+    f.write_text(json.dumps({"consumer": {"name": "c"}, "provider": {"name": "p"}, "interactions": []}))
+    assert cc.load_pacts([str(f)])[1][0]["from"] == "file"
+
+
+def test_hint_needs_two_operations():
+    one = {"commit": "c1", "calls": [{"method": "GET", "path": "/a", "successStatus": "200"}]}
+    ix = {
+        "pact": "p",
+        "description": "d",
+        "providerStates": [],
+        "method": "GET",
+        "path": "/a",
+        "query": {},
+        "headers": {},
+        "reqBody": None,
+        "status": 200,
+        "respBody": None,
+    }
+    art = cc.build_artifact(one, [ix])
+    assert art["totals"]["operations"]["asserted"] == 1
+    assert "Every operation listed" not in cc.format_summary(art)
+
+
+def test_free_form_input_is_one_item_and_optional_adds_none():
+    m = {
+        "commit": "c1",
+        "calls": [
+            {
+                "method": "POST",
+                "path": "/u",
+                "successStatus": "201",
+                "inputs": {
+                    "body": [
+                        {"name": "name"},
+                        {"name": "tag", "optional": True},
+                        {"name": "seat", "values": ["A", "B"]},
+                    ]
+                },
+            }
+        ],
+    }
+    ids = [i["id"] for i in cc.build_artifact(m, [])["operations"][0]["items"] if i["level"] == "validInput"]
+    assert sorted(ids) == [
+        "POST /u#input:body:name",
+        "POST /u#input:body:seat=A",
+        "POST /u#input:body:seat=B",
+        "POST /u#input:body:tag",
+    ]

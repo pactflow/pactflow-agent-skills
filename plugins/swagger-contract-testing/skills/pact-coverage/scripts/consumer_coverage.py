@@ -310,6 +310,8 @@ def pact_info(pact: Json, name: str, origin: str, raw: bytes) -> Json:
     """Where a pact came from: file or broker, its hash, and the consumer version when the pact says."""
     info: Json = {"name": name, "from": origin, "sha256": hashlib.sha256(raw).hexdigest()}
     links = pact.get("_links") or {}
+    if origin == "file" and any(str(k).startswith("pb:") for k in links):
+        info["from"] = "broker"  # a file saved from the broker (--fetch-only --save-pacts) keeps its origin
     version = (links.get("pb:consumer-version") or {}).get("name") or (pact.get("metadata") or {}).get(
         "consumerVersion"
     )
@@ -1070,7 +1072,7 @@ def _summary_checks(artifact: Json, reads_deliberate: bool = False) -> list[str]
             else "  Response fields n/a: no reads are recorded in the manifest (a gap in discovery, not a finding)"
         )
     ops_t = artifact["totals"]["operations"]
-    if ops_t["total"] and ops_t["asserted"] == ops_t["total"]:
+    if ops_t["total"] >= 2 and ops_t["asserted"] == ops_t["total"]:
         lines.append(
             "  Every operation listed has a pact interaction: confirm the manifest lists every call in the code, "
             "not only the ones the pact covers (the code sets the denominator)"
@@ -1150,7 +1152,8 @@ def _fetch_only(args: argparse.Namespace) -> int:
     counts: dict[str, int] = {}
     for ix in ixs:
         counts[ix["description"]] = counts.get(ix["description"], 0) + 1
-    print(json.dumps({"pact": info, "tests": {_tests_key(ix, counts): "" for ix in ixs}}, indent=2))
+    saved = str(Path(args.save_pacts) / info["name"])
+    print(json.dumps({"pact": info, "savedTo": saved, "tests": {_tests_key(ix, counts): "" for ix in ixs}}, indent=2))
     return 0
 
 

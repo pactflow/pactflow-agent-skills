@@ -332,10 +332,10 @@ call, not across the repo. Record what the code reads, not the spec's `required[
 
 **2. Get the pacts.** In order of preference:
 
-1. Pact files on disk (`pacts/`, `target/pacts/`, `build/pacts/`). They can be stale: check `source.pacts` in the artifact.
-2. The broker, read-only: `--broker-url https://<tenant>.pactflow.io` (token from `--broker-token` or
-   `PACT_BROKER_TOKEN`; never print it). The PactFlow MCP `get_pacts_for_verification` returns links only, never pact
-   JSON, so it can find the consumer version but cannot supply the pact.
+1. Pact files on disk (`pacts/`, `target/pacts/`, `build/pacts/`, also `<module>/target/pacts/`). They can be stale: check `source.pacts` in the artifact. A pact file whose provider is this repo is not a consumer pair.
+2. The broker, read-only: `--broker-url https://<tenant>.pactflow.io`. The token comes from `PACT_BROKER_TOKEN` (the
+   `--broker-token` flag works but shows in the process list; never print it). The PactFlow MCP `get_pacts_for_verification`
+   returns links only, never pact JSON, so it can find the consumer version but cannot supply the pact.
 3. Run the repo's own consumer tests to write the pacts.
 4. No pacts: `--no-pacts`. Every item is reported Not tested, which says nothing about whether tests exist.
 
@@ -350,7 +350,7 @@ uv run <skill dir>/scripts/consumer_coverage.py --manifest consumer-manifest.jso
   [--spec provider-openapi.yaml] [--locations full|hashed|none] [--exclude-statuses 418] \
   [--pairwise-cap 20] [--verifications verifications.json] [--check] [--strict] --out coverage-artifact.json
 # no pacts on purpose:     --no-pacts           (instead of --pacts)
-# pact from a broker:      --broker-url URL [--broker-token T] [--consumer C] [--provider P]
+# pact from a broker:      --broker-url URL [--consumer C] [--provider P]
 # broker first, no manifest yet: --fetch-only --broker-url URL --save-pacts DIR --consumer C --provider P
 #   (saves the pact and prints the `tests` keys the manifest needs)
 ```

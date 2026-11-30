@@ -56,7 +56,7 @@ cross-check the count with a plain `grep`. Several client classes on the same co
 | `successStatus` | Omit if the code does not pin one. Pin it only when the code checks for that code; a status that only the pact or a test shows is not pinned. Then any 2xx counts as the success response: with a spec, the documented 2xx that an interaction returns (else the lowest), without one `2XX`. Pin it when the code accepts one specific code. |
 | `handledStatuses` | Only statuses checked **in the code that handles this call** (the handler or wrapper), never repo-wide or in global middleware. `4XX` means the code treats any client error alike: it is Tested by any 4xx interaction. `non-2XX` (or `error`) means any non-success is one error branch: Tested by any non-2xx interaction. A specific code the code names is Tested by that status. 5xx, 3xx, other ranges and `default` are reported as Excluded. A generic wrapper that throws on any non-2xx and never names a code is `non-2XX`; if there is no check at all, leave the list empty. |
 | `defaults` | Optional manifest-level object with `handledStatuses` and/or `handlers`, applied to every call that does not set its own. Use it for one shared wrapper (`HttpClient.fetch` that throws on any non-2xx) instead of repeating it on every call. |
-| `handlers` | Locations of the code that checks the statuses or reads the fields, listed against non-success responses and response fields. When a wrapper checks the status and a controller maps it, list both. A shared handler used by several operations is one location. |
+| `handlers` | Locations of the code that checks the statuses or reads the fields, listed against non-success responses and response fields. When a wrapper checks the status and a controller maps it, list both. A handler's `line` is the line of the status check, the catch or the first read, whichever the handler is for. A shared handler used by several operations is one location. |
 | `nearestTest` | One location of the closest existing test for the call. Not required when `tests` places the interactions. |
 | `inputs.parameters` | `name`, `in` (`query`, `header`, `cookie`; `path` is accepted but not counted, because a path parameter is part of the operation's identity), optional `values` and `optional`. List `values` only where the code genuinely varies the input, taken from its types (enums, unions; a boolean is a two-value union, written `"true"`/`"false"`). Omit `values` for free-form inputs. More than 5 values are cut (large-enum limit). `optional: true` means the code sometimes leaves it out and drives the present/absent pairwise axis. |
 | `inputs.headers` | The same as a parameter with `in: header`. List a header only where the code varies it or sets it conditionally (`optional: true`). A constant auth header (`x-api-key` on every call) and transport headers (`Host`, `Content-Length`) are left out. |
@@ -91,6 +91,7 @@ Ask one question: what does the code do with a non-success response from this ca
 | A helper that names `401`/`403` (`raise_for_status`, a typed `HttpError4xx`) that the call site never reaches | List a code only if this call's own handler or wrapper names it |
 | A status only mentioned in a comment, or `check_status=False` returning `{}` on any non-2xx | Not handled by name: `[]`, or `non-2XX` if the code treats every failure alike |
 | Retry then throw on `429`/`503` (`axios-retry`) | Not handled unless the code also checks the status after the retries run out |
+| A step-function or orchestrator-level `Catch` that routes every task to a failure handler | Global handling: not this call's. `[]` unless the call's own code names or catches a status |
 | A status your own middleware produces (a 404 mapped by your controller, not returned by the provider) | Leave it out: it is not a provider response |
 
 A `202` that carries a body is both a handled status (`handledStatuses: ["202"]`) and a place for reads (`responseFields: {"202": [...]}`).
@@ -103,13 +104,14 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
 - **Varied, with known values** (an enum, a union, a boolean): list the input with `values`.
 - **Optional** (sometimes left out, or set only when a value exists): `optional: true`. A field a typed struct always
   serialises, even as `null` (Rust `Option` without `skip_serializing_if`), is not optional.
-- **Always sent, free-form** (`page`, a user id, a token): list the name without `values`. It adds no item, but it keeps the
-  request-body warning quiet and documents the field. A constant (`embed=entitlements`, `grant_type`, a client id from
+- **Always sent, free-form** (`page`, a user id, a token): list the name without `values`. It adds one item (Tested when any
+  interaction sends it) and keeps the request-body warning quiet. Leave it out if you do not want it counted. A constant (`embed=entitlements`, `grant_type`, a client id from
   config, `isAdmin: false`) is not an input, in a query, a header or a body.
 - **An Authorization header carrying a per-user token**: leave it out, as with any auth header sent on every call. List a
   header only when the code varies it among known values or sets it conditionally.
-- **How items are counted.** Valid inputs counts one item per listed value (a boolean is two) and per optional input's present/absent
-  state. Free-form inputs without `values` add none.
+- **How items are counted.** Valid inputs counts one item per listed value (a boolean is two), and one item for each listed input
+  that has no `values` (Tested when any interaction sends the key). `optional: true` adds no item of its own: it only feeds the
+  present/absent axis of the pairwise suggestions, so an optional free-form input is one item.
 - **Repeated or bracket keys** (`q[]pacticipant=...&q[]version=...`): use the key exactly as the pact sends it (`q[]pacticipant`).
 - **A large typed request struct** (serde, DTO class): list the fields the code sets from varying data; leave constants out.
   You do not need to itemise every struct field. Valid inputs showing n/a (nothing listed) is acceptable: it means inputs
@@ -128,6 +130,9 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
 - **A large shared client** (dozens of call sites): write every call with its `callSite`, `handledStatuses` (use `defaults` for
   one wrapper) and `tests`. Record reads for the calls you traced, and say in `notes` which you did not; a level with
   nothing recorded shows n/a, which is honest. Do not invent reads to fill it.
+- **Partly traced reads.** When you could not trace every read of a large response (typed structs, many callers), do **not** leave
+  the rest unlisted: over-specified observations will then name fields that are in fact used. Set `passThrough` for that status and
+  note which reads you traced, or leave `responseFields` out so none are reported.
 - **Typed deserialisation** (serde structs, DTO classes, zod, valibot): a field the type requires but the code never uses is
   not a read. List the fields the code uses after deserialisation and say so in `notes`.
 - **Error branches that never reach the body** (axios rejects before the code looks): leave `responseFields` out for that
@@ -153,6 +158,8 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
   `notes`. A mocked call spied on inside a pact test for another provider is not a `tests` entry for this pair.
 - **Third-party SDKs and hosts outside the pair** (AWS SDK, Slack, Segment): leave out. A third-party host you were asked to
   measure, or that has a pact (`github-cognito-openid-wrapper -> GitHub.com`), is a pair like any other.
+- **A per-tenant or runtime-built provider host** (`https://<tenant>.example.com`): one provider; use the closest broker
+  pacticipant name or the name the code implies, and put the host pattern in `notes`.
 - **Two hosts under one provider name** (`api.github.com` and `github.com`): one pair; the artifact has no host field, so put
   the host in each call's `notes`.
 - **Several modules of one repo calling the same provider** with one pact test: one manifest under the pact's consumer name,
@@ -184,6 +191,10 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
 - **Two success codes** (200 result or 202 poll): leave `successStatus` out and list the other in `handledStatuses`.
   A wrapper that throws on any non-2xx is `non-2XX`; 5xx stays Excluded even then, unless a pact interaction returns
   it and the wrapper is `non-2XX`, in which case that interaction counts as Tested.
+- **Which of `readsNothing` / `passThrough`.** Follow the body to where it ends. A client method that returns the body to a caller
+  who awaits it and drops it is `readsNothing`; one whose caller returns it onward (to its own client, a queue, storage) is
+  `passThrough`. Use the call whose code ends the body's life, and say which in `notes`. The choice matters: `readsNothing` reports
+  every pact field as over-specified.
 - **`readsNothing` and `passThrough` are per call.** `readsNothing` applies to the call's success status (and to a named status only when the code explicitly discards that error body).
 - **`readsNothing` vs `passThrough`**: `readsNothing` if the call site discards the body, even when a helper parsed it;
   `passThrough` if the body is returned to a caller unread. Record it on the call that sends it on. For 204, use
@@ -260,13 +271,15 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
 - **An on-disk pact and a broker pact that differ**: prefer the one whose consumer version matches the manifest commit; if neither
   does (or the disk pact has no version), use the broker's latest and say in `notes` which you used and why. Never merge them.
 - Pass the broker token through `PACT_BROKER_TOKEN`, not `--broker-token`: a flag shows in the process list.
-- `--fetch-only` with no pact on the broker prints only a note on stderr and nothing on stdout: continue with a local pact or `--no-pacts`. When it finds one it prints `tests` with empty-string values: replace each with a test location object
+- `--fetch-only` prints `savedTo` (the saved path); a pact saved this way and passed back with `--pacts` keeps `from: broker`. With no pact on the broker prints only a note on stderr and nothing on stdout: continue with a local pact or `--no-pacts`. When it finds one it prints `tests` with empty-string values: replace each with a test location object
   (`{"file": ..., "line": ..., "symbol": ...}`) in the manifest.
 - A pact from another consumer version than the manifest commit gives a `commitMismatch` warning. Accept it and keep the
   manifest (discovery reads HEAD); the warning is for the reader. Re-discover only if the code changed in the area.
 - The broker answering 404 for the pair is not an error: the script runs with no pacts and records a warning.
 - No pacts at all: `--no-pacts` (every item is Not tested; that reflects missing pacts, not test quality).
-- `list_pacticipants` can return hundreds of KB: let the tool save it to a file and filter with `jq` (`.._embedded.pacticipants[].name`), do not read it whole.
+- `list_pacticipants` can return hundreds of KB: let the tool save it to a file and filter with `jq` (`._embedded.pacticipants[].name`), do not read it whole. `get_pacticipant_network` on the consumer is a small alternative when you only need its neighbours.
+- If the latest provider version is on a feature or renovate branch and has no contract (404), one try on the main-branch version is
+  allowed; if that also 404s, run without `--spec`.
 - A spec that is not on the broker (a local `openapi.yaml` in the repo or beside it) is acceptable only if you are sure it is the provider's contract; otherwise skip `--spec`.
 - **When a spec is worth fetching.** Only when `successStatus` is unpinned and the code has no status checks (if the code pins the success and checks statuses, skip it). With
   handled statuses and reads coming from the code, a spec changes no totals (a 290KB contract is a lot to carry for
