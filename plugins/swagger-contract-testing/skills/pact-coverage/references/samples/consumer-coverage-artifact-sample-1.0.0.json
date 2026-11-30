@@ -103,14 +103,34 @@
       "id": "POST /orders",
       "method": "POST",
       "path": "/orders",
-      "state": "tested",
       "matchedBy": "spec",
       "items": [
+        {
+          "id": "POST /orders",
+          "level": "operation",
+          "label": "POST /orders",
+          "provenance": {
+            "evidence": "asserted"
+          },
+          "derivedFrom": [
+            "loc-242fa4222f91"
+          ],
+          "tests": [
+            {
+              "type": "pact",
+              "pact": "checkout-product-api.pact.json",
+              "description": "create an order",
+              "providerStates": []
+            }
+          ]
+        },
         {
           "id": "POST /orders#response:201",
           "level": "response",
           "label": "201 success response",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "201",
           "derivedFrom": [
             "loc-242fa4222f91"
@@ -128,7 +148,9 @@
           "id": "POST /orders#response:422",
           "level": "response",
           "label": "422 handled response",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "status": "422",
           "derivedFrom": [
             "loc-242fa4222f91"
@@ -138,8 +160,12 @@
           "id": "POST /orders#response:301",
           "level": "response",
           "label": "301 declared response",
-          "state": "excluded",
-          "excludedReason": "3xx response: redirects are excluded by the default model",
+          "provenance": {
+            "evidence": "waived",
+            "waiver": {
+              "reason": "3xx response: redirects are excluded by the default model"
+            }
+          },
           "status": "301",
           "derivedFrom": [
             "loc-242fa4222f91"
@@ -149,7 +175,9 @@
           "id": "POST /orders#input:body:giftNote",
           "level": "validInput",
           "label": "body:giftNote",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "derivedFrom": [
             "loc-242fa4222f91"
           ]
@@ -158,7 +186,9 @@
           "id": "POST /orders#input:body:productId",
           "level": "validInput",
           "label": "body:productId",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-242fa4222f91"
           ],
@@ -175,7 +205,9 @@
           "id": "POST /orders#input:body:quantity",
           "level": "validInput",
           "label": "body:quantity",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-242fa4222f91"
           ],
@@ -192,7 +224,9 @@
           "id": "POST /orders#field:201:orderId",
           "level": "responseField",
           "label": "201 orderId",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "201",
           "derivedFrom": [
             "loc-242fa4222f91"
@@ -210,7 +244,9 @@
           "id": "POST /orders#field:422:errors",
           "level": "responseField",
           "label": "422 errors",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "status": "422",
           "derivedFrom": [
             "loc-242fa4222f91"
@@ -220,7 +256,9 @@
           "id": "POST /orders#interaction:checkout-product-api.pact.json:create an order",
           "level": "inputResponse",
           "label": "create an order -> 201",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-242fa4222f91"
           ],
@@ -242,14 +280,34 @@
       "id": "GET /products",
       "method": "GET",
       "path": "/products",
-      "state": "tested",
       "matchedBy": "spec",
       "items": [
+        {
+          "id": "GET /products",
+          "level": "operation",
+          "label": "GET /products",
+          "provenance": {
+            "evidence": "asserted"
+          },
+          "derivedFrom": [
+            "loc-5a6915eebab0"
+          ],
+          "tests": [
+            {
+              "type": "pact",
+              "pact": "checkout-product-api.pact.json",
+              "description": "list books by price",
+              "providerStates": []
+            }
+          ]
+        },
         {
           "id": "GET /products#response:200",
           "level": "response",
           "label": "200 success response",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-5a6915eebab0"
@@ -267,7 +325,9 @@
           "id": "GET /products#input:query:category=books",
           "level": "validInput",
           "label": "query:category = books",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-5a6915eebab0"
           ],
@@ -284,7 +344,9 @@
           "id": "GET /products#input:query:category=games",
           "level": "validInput",
           "label": "query:category = games",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "derivedFrom": [
             "loc-5a6915eebab0"
           ]
@@ -293,7 +355,9 @@
           "id": "GET /products#input:query:sort=price",
           "level": "validInput",
           "label": "query:sort = price",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-5a6915eebab0"
           ],
@@ -310,7 +374,9 @@
           "id": "GET /products#input:query:sort=name",
           "level": "validInput",
           "label": "query:sort = name",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "derivedFrom": [
             "loc-5a6915eebab0"
           ]
@@ -319,7 +385,9 @@
           "id": "GET /products#field:200:items",
           "level": "responseField",
           "label": "200 items",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-5a6915eebab0"
@@ -337,7 +405,9 @@
           "id": "GET /products#interaction:checkout-product-api.pact.json:list books by price",
           "level": "inputResponse",
           "label": "list books by price -> 200",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-5a6915eebab0"
           ],
@@ -369,7 +439,9 @@
                   "books",
                   "price"
                 ],
-                "state": "tested",
+                "provenance": {
+                  "evidence": "asserted"
+                },
                 "tests": [
                   {
                     "type": "pact",
@@ -383,11 +455,14 @@
           }
         ],
         "totals": {
-          "tested": 1,
-          "notTested": 3,
-          "excluded": 0,
           "total": 4,
-          "percent": 25.0
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 3,
+          "waived": 0
         }
       },
       "suggestions": {
@@ -420,14 +495,46 @@
       "id": "GET /products/{id}",
       "method": "GET",
       "path": "/products/{id}",
-      "state": "tested",
       "matchedBy": "spec",
       "items": [
+        {
+          "id": "GET /products/{id}",
+          "level": "operation",
+          "label": "GET /products/{id}",
+          "provenance": {
+            "evidence": "asserted"
+          },
+          "derivedFrom": [
+            "loc-c66858cf72fc"
+          ],
+          "tests": [
+            {
+              "type": "pact",
+              "pact": "checkout-product-api.pact.json",
+              "description": "a request for product 1",
+              "providerStates": [
+                "product 1 exists"
+              ],
+              "location": "loc-4e19eac84d8f"
+            },
+            {
+              "type": "pact",
+              "pact": "checkout-product-api.pact.json",
+              "description": "a request for a missing product",
+              "providerStates": [
+                "product 99 does not exist"
+              ],
+              "location": "loc-3b6ac4d6e8cb"
+            }
+          ]
+        },
         {
           "id": "GET /products/{id}#response:200",
           "level": "response",
           "label": "200 success response",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-c66858cf72fc"
@@ -448,7 +555,9 @@
           "id": "GET /products/{id}#response:404",
           "level": "response",
           "label": "404 handled response",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "404",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -469,8 +578,12 @@
           "id": "GET /products/{id}#response:503",
           "level": "response",
           "label": "503 handled response",
-          "state": "excluded",
-          "excludedReason": "5xx response: server errors are excluded by the default model",
+          "provenance": {
+            "evidence": "waived",
+            "waiver": {
+              "reason": "5xx response: server errors are excluded by the default model"
+            }
+          },
           "status": "503",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -480,8 +593,12 @@
           "id": "GET /products/{id}#response:5XX",
           "level": "response",
           "label": "5XX declared response",
-          "state": "excluded",
-          "excludedReason": "status-code range 5XX: not measured by the default model",
+          "provenance": {
+            "evidence": "waived",
+            "waiver": {
+              "reason": "status-code range 5XX: not measured by the default model"
+            }
+          },
           "status": "5XX",
           "derivedFrom": [
             "loc-c66858cf72fc"
@@ -491,8 +608,12 @@
           "id": "GET /products/{id}#response:default",
           "level": "response",
           "label": "default declared response",
-          "state": "excluded",
-          "excludedReason": "default response: not a specific status the code can handle (default model)",
+          "provenance": {
+            "evidence": "waived",
+            "waiver": {
+              "reason": "default response: not a specific status the code can handle (default model)"
+            }
+          },
           "status": "default",
           "derivedFrom": [
             "loc-c66858cf72fc"
@@ -502,7 +623,9 @@
           "id": "GET /products/{id}#field:200:id",
           "level": "responseField",
           "label": "200 id",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -523,7 +646,9 @@
           "id": "GET /products/{id}#field:200:name",
           "level": "responseField",
           "label": "200 name",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -544,7 +669,9 @@
           "id": "GET /products/{id}#field:200:price.amount",
           "level": "responseField",
           "label": "200 price.amount",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "200",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -565,7 +692,9 @@
           "id": "GET /products/{id}#field:404:message",
           "level": "responseField",
           "label": "404 message",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "404",
           "derivedFrom": [
             "loc-75c4582da953"
@@ -586,7 +715,9 @@
           "id": "GET /products/{id}#interaction:checkout-product-api.pact.json:a request for product 1",
           "level": "inputResponse",
           "label": "a request for product 1 -> 200",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-c66858cf72fc"
           ],
@@ -606,7 +737,9 @@
           "id": "GET /products/{id}#interaction:checkout-product-api.pact.json:a request for a missing product",
           "level": "inputResponse",
           "label": "a request for a missing product -> 404",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-c66858cf72fc"
           ],
@@ -631,11 +764,14 @@
   "crossCoverage": {
     "strength": 2,
     "totals": {
-      "tested": 1,
-      "notTested": 3,
-      "excluded": 0,
       "total": 4,
-      "percent": 25.0
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 3,
+      "waived": 0
     }
   },
   "observations": [
@@ -682,42 +818,57 @@
   ],
   "totals": {
     "operations": {
-      "tested": 3,
-      "notTested": 0,
-      "excluded": 0,
       "total": 3,
-      "percent": 100.0
+      "asserted": 3,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
     },
     "responses": {
-      "tested": 4,
-      "notTested": 1,
-      "excluded": 4,
       "total": 9,
-      "percent": 80.0
+      "asserted": 4,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 4
     },
     "inputs": {
       "valid": {
-        "tested": 4,
-        "notTested": 3,
-        "excluded": 0,
         "total": 7,
-        "percent": 57.1
+        "asserted": 4,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 3,
+        "waived": 0
       },
       "invalid": null
     },
     "responseFields": {
-      "tested": 6,
-      "notTested": 1,
-      "excluded": 0,
       "total": 7,
-      "percent": 85.7
+      "asserted": 6,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
     },
     "inputResponse": {
-      "tested": 4,
-      "notTested": 0,
-      "excluded": 0,
       "total": 4,
-      "percent": null
+      "asserted": 4,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
     },
     "unresolved": 2
   }

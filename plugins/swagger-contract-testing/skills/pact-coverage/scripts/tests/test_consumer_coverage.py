@@ -27,6 +27,10 @@ def mobile():
     return run("mobile-manifest.json", "mobile-loyalty-api.pact.json", mode="hashed")
 
 
+def ev(i):
+    return i["provenance"]["evidence"]
+
+
 def items(a, level):
     return [i for o in a["operations"] for i in o["items"] if i["level"] == level]
 
@@ -40,12 +44,12 @@ def test_code_sets_denominator_spec_only_op_not_added(checkout):
 
 def test_responses_handled_model_with_explicit_exclusions(checkout):
     by_status = {i["status"]: i for i in items(checkout, "response") if i["id"].startswith("GET /products/{id}")}
-    assert by_status["404"]["state"] == "tested"
+    assert ev(by_status["404"]) == "asserted"
     for s in ("503", "5XX", "default"):
-        assert by_status[s]["state"] == "excluded" and by_status[s]["excludedReason"]
+        assert ev(by_status[s]) == "waived" and by_status[s]["provenance"]["waiver"]["reason"]
     # 422 is handled in code but no interaction covers it -> Not tested; 400 is spec-only -> absent
-    states = {i["id"]: i["state"] for i in items(checkout, "response")}
-    assert states["POST /orders#response:422"] == "notTested"
+    states = {i["id"]: ev(i) for i in items(checkout, "response")}
+    assert states["POST /orders#response:422"] == "declared"
     assert "GET /products#response:400" not in states
 
 
@@ -67,19 +71,48 @@ def test_invalid_inputs_not_measured(checkout):
 
 def test_totals_match_items(checkout, mobile):
     for a in (checkout, mobile):
-        for name, level in (("responses", "response"), ("responseFields", "responseField")):
+        for name, level in (
+            ("operations", "operation"),
+            ("responses", "response"),
+            ("responseFields", "responseField"),
+            ("inputResponse", "inputResponse"),
+        ):
             t, its = a["totals"][name], items(a, level)
             assert t["total"] == len(its)
-            assert t["tested"] == sum(i["state"] == "tested" for i in its)
-            assert t["excluded"] == sum(i["state"] == "excluded" for i in its)
+            for kind in ("asserted", "declared", "waived"):
+                assert t[kind] == sum(ev(i) == kind for i in its)
+            assert t["observed"] == {"failing": 0, "implicit": 0}  # a consumer never writes observed
         v = items(a, "validInput")
         assert a["totals"]["inputs"]["valid"]["total"] == len(v)
         assert a["totals"]["operations"]["total"] == len(a["operations"])
 
 
-def test_percent_excludes_excluded_items(checkout):
+def test_every_operation_has_exactly_one_operation_item(checkout, mobile):
+    for a in (checkout, mobile):
+        for o in a["operations"]:
+            [op_item] = [i for i in o["items"] if i["level"] == "operation"]
+            assert op_item["id"] == o["id"]
+
+
+def test_artifact_carries_no_states_or_percentages(checkout, mobile):
+    def walk(x):
+        if isinstance(x, dict):
+            assert not {"state", "percent", "excludedReason"} & x.keys()
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    walk(checkout)
+    walk(mobile)
+
+
+def test_summary_derives_percent_from_evidence(checkout):
     t = checkout["totals"]["responses"]
-    assert t["percent"] == round(100 * t["tested"] / (t["tested"] + t["notTested"]), 1)
+    pct = cc._pct(t)
+    assert pct == round(100 * t["asserted"] / (t["total"] - t["waived"]), 1)
+    assert f"{pct}%" in cc.format_summary(checkout)
 
 
 def test_pairwise_only_where_code_varies_inputs_and_skips_covered_pairs(checkout):
@@ -99,10 +132,10 @@ def test_pairwise_cap_reports_truncation():
     assert len(rows) == 3 + 3 + 3 and truncated is False
 
 
-def test_no_spec_mode_still_gives_percentage(mobile):
+def test_no_spec_mode_still_counts_operations(mobile):
     assert "specification" not in mobile["source"]
     assert {o["matchedBy"] for o in mobile["operations"]} == {"code"}
-    assert mobile["totals"]["operations"]["percent"] == 50.0
+    assert cc._pct(mobile["totals"]["operations"]) == 50.0
     # success is "any 2xx" when neither manifest nor spec names one
     assert any(i["id"].endswith("response:2XX") for i in items(mobile, "response"))
 
@@ -131,7 +164,7 @@ def test_same_inputs_same_output():
 def test_policy_exclude_statuses():
     a = run("checkout-manifest.json", "checkout-product-api.pact.json", exclude_statuses=["404"])
     s = next(i for i in items(a, "response") if i["id"] == "GET /products/{id}#response:404")
-    assert s["state"] == "excluded" and "excludeStatuses" in s["excludedReason"]
+    assert ev(s) == "waived" and "excludeStatuses" in s["provenance"]["waiver"]["reason"]
     assert a["policy"]["excludeStatuses"] == ["404"]
 
 
@@ -172,10 +205,10 @@ def test_schema_rejects_malformed_artifacts(checkout):
     validator = jsonschema.Draft202012Validator(schema)
     assert not list(validator.iter_errors(checkout))
     bad_state = json.loads(json.dumps(checkout))
-    bad_state["operations"][0]["items"][0]["state"] = "passing"
+    bad_state["operations"][0]["items"][0]["provenance"]["evidence"] = "passing"
     no_reason = json.loads(json.dumps(checkout))
-    excluded = next(i for o in no_reason["operations"] for i in o["items"] if i["state"] == "excluded")
-    del excluded["excludedReason"]
+    excluded = next(i for o in no_reason["operations"] for i in o["items"] if i["provenance"]["evidence"] == "waived")
+    del excluded["provenance"]["waiver"]
     missing = {k: v for k, v in checkout.items() if k != "totals"}
     for bad in (bad_state, no_reason, missing):
         assert list(validator.iter_errors(bad))
@@ -213,15 +246,15 @@ def test_h8_example_four_interactions_cover_every_pair():
     assert len(pairs) == 12  # 2x2 + 2x2 + 2x2 pairs, all covered
 
 
-def test_provider_sample_validates_against_schema():
+def test_provider_samples_validate_against_schema():
     import json
     from pathlib import Path
 
     jsonschema = pytest.importorskip("jsonschema")
     refs = Path(__file__).resolve().parents[2] / "references"
     schema = json.loads((refs / "coverage-artifact-1.0.0.schema.json").read_text())
-    sample = json.loads((refs / "samples" / "provider-coverage-artifact-sample-1.0.0.json").read_text())
-    jsonschema.Draft202012Validator(schema).validate(sample)
+    for path in sorted((refs / "samples" / "provider").glob("*.json")):
+        jsonschema.Draft202012Validator(schema).validate(json.loads(path.read_text()))
 
 
 def test_cli_exits_zero_when_output_cannot_be_written(tmp_path, capsys):
@@ -282,8 +315,8 @@ def test_h8_measured_cross_coverage_for_consumers():
     [pair] = cross["fieldPairs"]
     assert pair["fields"] == ["query:inStock", "query:sort"] and pair["total"] == 4
     assert {tuple(c["values"]) for c in pair["covered"]} == {("present", "price"), ("absent", "name")}
-    assert all(c["state"] == "tested" and c["tests"] for c in pair["covered"])
-    assert (cross["totals"]["tested"], cross["totals"]["notTested"], cross["totals"]["percent"]) == (2, 2, 50.0)
+    assert all(c["provenance"]["evidence"] == "asserted" and c["tests"] for c in pair["covered"])
+    assert (cross["totals"]["asserted"], cross["totals"]["declared"], cc._pct(cross["totals"])) == (2, 2, 50.0)
     assert a["crossCoverage"]["totals"] == cross["totals"]  # report level sums the operations
 
 
@@ -371,22 +404,22 @@ def resp_items(a):
 def test_handled_4xx_class_is_tested_by_any_client_error_interaction():
     a = build([call(handledStatuses=["4XX", "5XX"])], [mk_ix(), mk_ix(status=404, desc="missing")])
     items = resp_items(a)
-    assert items["4XX handled response"]["state"] == "tested"
-    assert items["5XX handled response"]["state"] == "excluded"  # 5xx stays Excluded (Rule H5)
+    assert items["4XX handled response"]["provenance"]["evidence"] == "asserted"
+    assert items["5XX handled response"]["provenance"]["evidence"] == "waived"  # 5xx stays Excluded (Rule H5)
 
 
 def test_blanket_non_2xx_handling_is_tested_by_any_error_interaction():
     covered = build([call(handledStatuses=["non-2XX"])], [mk_ix(), mk_ix(status=422, desc="bad")])
-    assert resp_items(covered)["non-2XX handled response"]["state"] == "tested"
+    assert resp_items(covered)["non-2XX handled response"]["provenance"]["evidence"] == "asserted"
     uncovered = build([call(handledStatuses=["non-2XX"])], [mk_ix()])
-    assert resp_items(uncovered)["non-2XX handled response"]["state"] == "notTested"
+    assert resp_items(uncovered)["non-2XX handled response"]["provenance"]["evidence"] == "declared"
 
 
 def test_headers_inputs_are_measured_and_unknown_keys_warn():
     c = call(inputs={"headers": [{"name": "x-api-key"}], "bogus": []})
     a = build([c], [mk_ix(headers={"x-api-key": "k"})])
     item = next(i for o in a["operations"] for i in o["items"] if i["id"].endswith("input:header:x-api-key"))
-    assert item["state"] == "tested"
+    assert item["provenance"]["evidence"] == "asserted"
     assert any("unknown inputs key 'bogus'" in w for w in a["warnings"])
 
 
@@ -431,8 +464,8 @@ def test_form_urlencoded_request_bodies_are_parsed_into_fields():
     c = call("/token", "POST", inputs={"body": [{"name": "grant_type"}, {"name": "code"}]})
     ix = mk_ix("POST", "/token", req={"grant_type": "authorization_code", "code": "x"})
     a = build([c], [ix])
-    states = {i["label"]: i["state"] for o in a["operations"] for i in o["items"] if i["level"] == "validInput"}
-    assert set(states.values()) == {"tested"}
+    states = {i["label"]: ev(i) for o in a["operations"] for i in o["items"] if i["level"] == "validInput"}
+    assert set(states.values()) == {"asserted"}
 
 
 def test_any_documented_2xx_the_pact_returns_is_the_success_response(tmp_path):
@@ -445,7 +478,7 @@ def test_any_documented_2xx_the_pact_returns_is_the_success_response(tmp_path):
     c = call("/jobs", "POST")
     del c["successStatus"]
     a = build([c], [mk_ix("POST", "/jobs", status=202)], spec_info=info, spec_ops=ops)
-    assert resp_items(a)["202 success response"]["state"] == "tested"
+    assert resp_items(a)["202 success response"]["provenance"]["evidence"] == "asserted"
 
 
 def test_success_key_aliases_merge_into_one_field_item():
@@ -531,7 +564,7 @@ def test_pacts_for_another_provider_are_skipped(tmp_path, capsys):
 def test_no_pacts_mode_needs_no_pacts_flag_and_stays_quiet(tmp_path, capsys):
     out = tmp_path / "a.json"
     assert cc.main(["--manifest", _manifest_file(tmp_path), "--no-pacts", "--out", str(out), "--quiet"]) == 0
-    assert json.loads(out.read_text())["totals"]["operations"]["tested"] == 0
+    assert json.loads(out.read_text())["totals"]["operations"]["asserted"] == 0
     assert "no pact files matched" not in capsys.readouterr().err
     cc.main(["--manifest", _manifest_file(tmp_path), "--out", str(out), "--quiet"])
     assert "no pact files matched" in capsys.readouterr().err
@@ -574,7 +607,7 @@ def test_broker_fetch_reads_the_latest_pact_and_records_it(tmp_path, monkeypatch
     assert seen["url"] == "https://b.example/pacts/provider/svc/consumer/app/latest" and seen["auth"] == "Bearer T"
     a = json.loads(out.read_text())
     assert a["source"]["pacts"][0]["from"] == "broker" and "commitMismatch" not in a["source"]["pacts"][0]
-    assert a["totals"]["operations"]["tested"] == 1
+    assert a["totals"]["operations"]["asserted"] == 1
     assert cc.main([*argv, "--out", str(out), "--save-pacts", str(tmp_path / "kept")]) == 0
     assert json.loads((tmp_path / "kept" / "app-svc.json").read_text()) == pact
     assert json.loads(out.read_text())["warnings"] == [] or isinstance(json.loads(out.read_text())["warnings"], list)
@@ -589,7 +622,7 @@ def test_broker_404_runs_with_no_pacts_and_says_so(tmp_path, monkeypatch):
     argv = ["--manifest", _manifest_file(tmp_path), "--broker-url", "https://b.example", "--broker-token", "T"]
     assert cc.main([*argv, "--quiet", "--out", str(out)]) == 0
     artifact = json.loads(out.read_text())
-    assert artifact["totals"]["operations"]["tested"] == 0
+    assert artifact["totals"]["operations"]["asserted"] == 0
     assert any("broker has no pact" in w for w in artifact["warnings"])
 
 

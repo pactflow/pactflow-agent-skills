@@ -127,20 +127,21 @@ def _exclusion_reason(status: str, policy_excluded: set[str]) -> str | None:
     return None
 
 
-def _pct(tested: int, not_tested: int) -> float | None:
-    denom = tested + not_tested
-    return round(100.0 * tested / denom, 1) if denom else None
-
-
-def _total(states: list[str]) -> Json:
-    tested, not_tested, excluded = states.count("tested"), states.count("notTested"), states.count("excluded")
+def _total(evidence: list[str]) -> Json:
+    """Count items by evidence. States and percentages are derived by the reader, never written."""
     return {
-        "tested": tested,
-        "notTested": not_tested,
-        "excluded": excluded,
-        "total": len(states),
-        "percent": _pct(tested, not_tested),
+        "total": len(evidence),
+        "asserted": evidence.count("asserted"),
+        "observed": {"failing": 0, "implicit": 0},  # a consumer never writes observed
+        "declared": evidence.count("declared"),
+        "waived": evidence.count("waived"),
     }
+
+
+def _pct(lv: Json) -> float | None:
+    """Coverage % as a reader derives it, for the summary only: (asserted + observed.failing) / (total - waived)."""
+    denom = lv["total"] - lv["waived"]
+    return round(100.0 * (lv["asserted"] + lv["observed"]["failing"]) / denom, 1) if denom else None
 
 
 def _get_path(body: Any, dotted: str) -> tuple[bool, Any]:
@@ -627,7 +628,7 @@ def build_artifact(
             suffix: str,
             level: str,
             label: str,
-            state: str,
+            evidence: str,
             tests: list[Json] | None = None,
             derived_from: list[str] | None = None,
             reason: str | None = None,
@@ -636,20 +637,29 @@ def build_artifact(
             _derived: list[str] = derived,
             _nearest: list[str] = nearest,
         ) -> Json:
-            out: Json = {"id": f"{_op_id}#{suffix}", "level": level, "label": label, "state": state}
+            prov: Json = {"evidence": evidence}
             if reason:
-                out["excludedReason"] = reason
+                prov["waiver"] = {"reason": reason}
+            out: Json = {
+                "id": f"{_op_id}#{suffix}" if suffix else _op_id,
+                "level": level,
+                "label": label,
+                "provenance": prov,
+            }
             if status:
                 out["status"] = status
             if derived_from or _derived:
                 out["derivedFrom"] = derived_from or _derived
-            if _nearest and state == "notTested":
+            if _nearest and evidence == "declared":
                 out["nearestTests"] = _nearest
             if tests:
                 out["tests"] = tests
             return out
 
-        items: list[Json] = []
+        # The operation's own item: asserted when any interaction reaches it.
+        items: list[Json] = [
+            item("", "operation", op_id, "asserted" if ixs else "declared", [test_ref(ix) for ix in ixs])
+        ]
 
         # Responses: success + handled statuses; everything else the model leaves out is Excluded.
         spec_success = sorted(c for c in (spec_codes or []) if re.fullmatch(r"2\d\d", c))
@@ -667,9 +677,9 @@ def build_artifact(
             reason = _exclusion_reason(status, policy_excluded) if status != success else None
             covering = [ix for ix in ixs if _status_matches(ix["status"], status)]
             if reason:
-                state = "excluded"
+                state = "waived"
             else:
-                state = "tested" if covering else "notTested"
+                state = "asserted" if covering else "declared"
             label = f"{status} success response" if status == success else f"{status} handled response"
             handlers = handler_refs if status != success else None
             items.append(
@@ -695,7 +705,7 @@ def build_artifact(
                         f"response:{code}",
                         "response",
                         f"{code} declared response",
-                        "excluded",
+                        "waived",
                         None,
                         None,
                         reason,
@@ -719,7 +729,7 @@ def build_artifact(
                             f"input:{key_name}={v}",
                             "validInput",
                             f"{key_name} = {v}",
-                            "tested" if covering else "notTested",
+                            "asserted" if covering else "declared",
                             [test_ref(ix) for ix in covering],
                         )
                     )
@@ -730,7 +740,7 @@ def build_artifact(
                         f"input:{key_name}",
                         "validInput",
                         key_name,
-                        "tested" if covering else "notTested",
+                        "asserted" if covering else "declared",
                         [test_ref(ix) for ix in covering],
                     )
                 )
@@ -755,7 +765,7 @@ def build_artifact(
                         f"field:{alias}:{field}",
                         "responseField",
                         f"{alias} {field}",
-                        "tested" if covering else "notTested",
+                        "asserted" if covering else "declared",
                         [test_ref(ix) for ix in covering],
                         handler_refs or None,
                         None,
@@ -774,7 +784,7 @@ def build_artifact(
             seen_ix[base] = seen_ix.get(base, 0) + 1
             ix_id = base if seen_ix[base] == 1 else f"{base}#{seen_ix[base]}"
             items.append(
-                item(ix_id, "inputResponse", f"{ix['description']} -> {ix['status']}", "tested", [test_ref(ix)])
+                item(ix_id, "inputResponse", f"{ix['description']} -> {ix['status']}", "asserted", [test_ref(ix)])
             )
 
         # Observations: response fields the pact includes but the handler never reads, and pact statuses the code
@@ -808,7 +818,6 @@ def build_artifact(
             "id": op_id,
             "method": method,
             "path": path,
-            "state": "tested" if ixs else "notTested",
             "matchedBy": matched_by,
             "items": items,
         }
@@ -833,7 +842,9 @@ def build_artifact(
             operation["crossCoverage"] = cross
             report_cross_states.extend(cross_states)
 
-        has_gap = any(i["state"] == "notTested" for i in items if i["level"] in ("validInput", "response"))
+        has_gap = any(
+            i["provenance"]["evidence"] == "declared" for i in items if i["level"] in ("validInput", "response")
+        )
         if len(axes) >= 2 and has_gap:
             limited = {k: sorted(v)[:large_enum_limit] for k, v in axes.items()}
             seen: set[tuple[tuple[str, str], tuple[str, str]]] = set()
@@ -887,10 +898,9 @@ def build_artifact(
     all_items = [i for o in operations for i in o["items"]]
 
     def level(name: str) -> Json:
-        return _total([i["state"] for i in all_items if i["level"] == name])
+        return _total([i["provenance"]["evidence"] for i in all_items if i["level"] == name])
 
     ir = level("inputResponse")
-    ir["percent"] = None  # no denominator: interactions are evidence, not a list the code asks for
     source: Json = {"commit": commit}
     if (manifest.get("consumer") or {}).get("repository"):
         source["repository"] = manifest["consumer"]["repository"]
@@ -956,7 +966,7 @@ def build_artifact(
         ]
     artifact["warnings"] = warnings
     artifact["totals"] = {
-        "operations": _total([o["state"] for o in operations]),
+        "operations": level("operation"),
         "responses": level("response"),
         "inputs": {"valid": level("validInput"), "invalid": None},
         "responseFields": level("responseField"),
@@ -984,10 +994,16 @@ def _cross_coverage(
             for vb in limited[b]:
                 hits = [ix for ix, s in zip(ixs, sent, strict=True) if s[a] == va and s[b] == vb]
                 if hits:
-                    covered.append({"values": [va, vb], "state": "tested", "tests": [test_ref(ix) for ix in hits]})
+                    covered.append(
+                        {
+                            "values": [va, vb],
+                            "provenance": {"evidence": "asserted"},
+                            "tests": [test_ref(ix) for ix in hits],
+                        }
+                    )
         total = len(limited[a]) * len(limited[b])
         field_pairs.append({"fields": [a, b], "total": total, "covered": covered})
-        states += ["tested"] * len(covered) + ["notTested"] * (total - len(covered))
+        states += ["asserted"] * len(covered) + ["declared"] * (total - len(covered))
     return {"strength": 2, "fieldPairs": field_pairs, "totals": _total(states)}, states
 
 
@@ -1044,8 +1060,9 @@ def format_summary(artifact: Json) -> str:
     t = artifact["totals"]
 
     def line(name: str, lv: Json) -> str:
-        pct = "n/a" if lv["percent"] is None else f"{lv['percent']}%"
-        return f"  {name:<16}{pct:>7}  ({lv['tested']} tested, {lv['notTested']} not tested, {lv['excluded']} excluded)"
+        p = _pct(lv)
+        pct = "n/a" if p is None else f"{p}%"
+        return f"  {name:<16}{pct:>7}  ({lv['asserted']} tested, {lv['declared']} not tested, {lv['waived']} excluded)"
 
     return "\n".join(
         [

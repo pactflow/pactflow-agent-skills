@@ -25,16 +25,18 @@
       "id": "createPayment",
       "method": "post",
       "path": "/payments",
-      "state": "tested",
       "items": [
         {
           "id": "createPayment",
-          "kind": "operation",
-          "occurrenceCount": 1,
           "level": "operation",
           "label": "createPayment",
-          "state": "tested",
-          "generation": "organic",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
           "tests": [
             {
               "type": "drift",
@@ -45,14 +47,17 @@
         },
         {
           "id": "createPayment:response:200:application/json",
+          "level": "response",
+          "label": "createPayment:response:200:application/json",
           "kind": "response",
           "status": "200",
           "mediaType": "application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
           "occurrenceCount": 1,
-          "level": "response",
-          "label": "createPayment:response:200:application/json",
-          "state": "tested",
-          "generation": "organic",
           "tests": [
             {
               "type": "drift",
@@ -63,26 +68,32 @@
         },
         {
           "id": "createPayment:response:400",
-          "kind": "response",
-          "status": "400",
-          "occurrenceCount": 0,
           "level": "response",
           "label": "createPayment:response:400",
-          "state": "notTested",
-          "generation": null,
+          "kind": "response",
+          "status": "400",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
           "tests": []
         },
         {
           "id": "createPayment:body:variant=CardPayment",
+          "level": "validInput",
+          "label": "createPayment:body:variant=CardPayment",
           "kind": "field",
           "variant": "CardPayment",
           "in": "body",
           "class": "variant",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
           "occurrenceCount": 1,
-          "level": "validInput",
-          "label": "createPayment:body:variant=CardPayment",
-          "state": "tested",
-          "generation": "organic",
           "tests": [
             {
               "type": "drift",
@@ -93,67 +104,21 @@
         },
         {
           "id": "createPayment:body:variant=BankTransferPayment",
+          "level": "validInput",
+          "label": "createPayment:body:variant=BankTransferPayment",
           "kind": "field",
           "variant": "BankTransferPayment",
           "in": "body",
           "class": "variant",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
           "occurrenceCount": 0,
-          "level": "validInput",
-          "label": "createPayment:body:variant=BankTransferPayment",
-          "state": "notTested",
-          "generation": null,
           "tests": []
         }
       ],
-      "totals": {
-        "operations": {
-          "tested": 1,
-          "notTested": 0,
-          "failing": 0,
-          "notTestedDirectly": 0,
-          "excluded": 0,
-          "total": 1,
-          "percent": 100.0
-        },
-        "responses": {
-          "tested": 1,
-          "notTested": 1,
-          "failing": 0,
-          "notTestedDirectly": 0,
-          "excluded": 0,
-          "total": 2,
-          "percent": 50.0
-        },
-        "inputs": {
-          "valid": {
-            "tested": 1,
-            "notTested": 1,
-            "failing": 0,
-            "notTestedDirectly": 0,
-            "excluded": 0,
-            "total": 2,
-            "percent": 50.0
-          },
-          "invalid": {
-            "tested": 0,
-            "notTested": 0,
-            "failing": 0,
-            "notTestedDirectly": 0,
-            "excluded": 0,
-            "total": 0,
-            "percent": null
-          }
-        },
-        "inputResponse": {
-          "tested": 1,
-          "notTested": 0,
-          "failing": 0,
-          "notTestedDirectly": 0,
-          "excluded": 0,
-          "total": 1,
-          "percent": null
-        }
-      },
       "pairs": [
         {
           "id": "createPayment:pair:1",
@@ -161,8 +126,11 @@
             "createPayment:body:variant=CardPayment"
           ],
           "response": "createPayment:response:200:application/json",
-          "state": "tested",
-          "generation": "organic",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
           "tests": [
             {
               "type": "drift",
@@ -202,22 +170,78 @@
           "location": "body(BankTransferPayment).type",
           "reason": "variantNegative"
         }
-      ]
+      ],
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 2,
+            "asserted": 1,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 1,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
     },
     {
       "id": "getPayment",
       "method": "get",
       "path": "/payments/{id}",
-      "state": "tested",
       "items": [
         {
           "id": "getPayment",
-          "kind": "operation",
-          "occurrenceCount": 1,
           "level": "operation",
           "label": "getPayment",
-          "state": "tested",
-          "generation": "organic",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
           "tests": [
             {
               "type": "drift",
@@ -228,15 +252,18 @@
         },
         {
           "id": "getPayment:response:200:application/json:variant=SuccessShape",
+          "level": "response",
+          "label": "getPayment:response:200:application/json:variant=SuccessShape",
           "kind": "response",
           "status": "200",
           "mediaType": "application/json",
           "variant": "SuccessShape",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
           "occurrenceCount": 1,
-          "level": "response",
-          "label": "getPayment:response:200:application/json:variant=SuccessShape",
-          "state": "tested",
-          "generation": "organic",
           "tests": [
             {
               "type": "drift",
@@ -247,55 +274,62 @@
         },
         {
           "id": "getPayment:response:200:application/json:variant=ErrorShape",
+          "level": "response",
+          "label": "getPayment:response:200:application/json:variant=ErrorShape",
           "kind": "response",
           "status": "200",
           "mediaType": "application/json",
           "variant": "ErrorShape",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
           "occurrenceCount": 0,
-          "level": "response",
-          "label": "getPayment:response:200:application/json:variant=ErrorShape",
-          "state": "notTested",
-          "generation": null,
           "tests": []
         }
       ],
       "totals": {
         "operations": {
-          "tested": 1,
-          "notTested": 0,
-          "failing": 0,
-          "notTestedDirectly": 0,
-          "excluded": 0,
           "total": 1,
-          "percent": 100.0
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
         },
         "responses": {
-          "tested": 1,
-          "notTested": 1,
-          "failing": 0,
-          "notTestedDirectly": 0,
-          "excluded": 0,
           "total": 2,
-          "percent": 50.0
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
         },
         "inputs": {
           "valid": {
-            "tested": 0,
-            "notTested": 0,
-            "failing": 0,
-            "notTestedDirectly": 0,
-            "excluded": 0,
             "total": 0,
-            "percent": null
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
           },
           "invalid": {
-            "tested": 0,
-            "notTested": 0,
-            "failing": 0,
-            "notTestedDirectly": 0,
-            "excluded": 0,
             "total": 0,
-            "percent": null
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
           }
         }
       }
@@ -303,51 +337,56 @@
   ],
   "totals": {
     "operations": {
-      "tested": 2,
-      "notTested": 0,
-      "failing": 0,
-      "notTestedDirectly": 0,
-      "excluded": 0,
       "total": 2,
-      "percent": 100.0
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
     },
     "responses": {
-      "tested": 2,
-      "notTested": 2,
-      "failing": 0,
-      "notTestedDirectly": 0,
-      "excluded": 0,
       "total": 4,
-      "percent": 50.0
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 2,
+      "waived": 0
     },
     "inputs": {
       "valid": {
-        "tested": 1,
-        "notTested": 1,
-        "failing": 0,
-        "notTestedDirectly": 0,
-        "excluded": 0,
         "total": 2,
-        "percent": 50.0
+        "asserted": 1,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 1,
+        "waived": 0
       },
       "invalid": {
-        "tested": 0,
-        "notTested": 0,
-        "failing": 0,
-        "notTestedDirectly": 0,
-        "excluded": 0,
         "total": 0,
-        "percent": null
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 0,
+        "waived": 0
       }
     },
     "inputResponse": {
-      "tested": 1,
-      "notTested": 0,
-      "failing": 0,
-      "notTestedDirectly": 0,
-      "excluded": 0,
       "total": 1,
-      "percent": null
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
     }
   }
 }

@@ -1,0 +1,340 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "tool": "drift-generate-results@0.3.0",
+    "generationMethod": "organic",
+    "coverageModelRef": {
+      "namespace": "orders-oas",
+      "spec": "OAS 3.0.4 'Orders API (coverage example C1, enum values)' basic mode (normalized)",
+      "specHash": "sha256:4868b15077b2033b60f1e5a858fbfeab88be1028b5950214a9422e470f5f79f4",
+      "modelVersion": "oas-coverage/5",
+      "policy": {
+        "largeEnumLimit": 5,
+        "maxDepth": 1,
+        "maxFieldPairs": 200
+      }
+    }
+  },
+  "policy": {
+    "largeEnumLimit": 5,
+    "maxDepth": 1,
+    "maxFieldPairs": 200
+  },
+  "operations": [
+    {
+      "id": "createOrder",
+      "method": "post",
+      "path": "/orders",
+      "items": [
+        {
+          "id": "createOrder",
+          "level": "operation",
+          "label": "createOrder",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_Active"
+            },
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_ActiveAgain"
+            }
+          ]
+        },
+        {
+          "id": "createOrder:response:200:application/json",
+          "level": "response",
+          "label": "createOrder:response:200:application/json",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_Active"
+            },
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_ActiveAgain"
+            }
+          ]
+        },
+        {
+          "id": "createOrder:response:400",
+          "level": "response",
+          "label": "createOrder:response:400",
+          "kind": "response",
+          "status": "400",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createOrder:body.name:missing",
+          "level": "invalidInput",
+          "label": "createOrder:body.name:missing",
+          "kind": "field",
+          "in": "body",
+          "name": "name",
+          "class": "missing",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createOrder:body.status:missing",
+          "level": "invalidInput",
+          "label": "createOrder:body.status:missing",
+          "kind": "field",
+          "in": "body",
+          "name": "status",
+          "class": "missing",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createOrder:body.status=active",
+          "level": "validInput",
+          "label": "createOrder:body.status=active",
+          "kind": "field",
+          "in": "body",
+          "name": "status",
+          "class": "value",
+          "value": "active",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_Active"
+            },
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_ActiveAgain"
+            }
+          ]
+        },
+        {
+          "id": "createOrder:body.status=pending",
+          "level": "validInput",
+          "label": "createOrder:body.status=pending",
+          "kind": "field",
+          "in": "body",
+          "name": "status",
+          "class": "value",
+          "value": "pending",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createOrder:body.status=archived",
+          "level": "validInput",
+          "label": "createOrder:body.status=archived",
+          "kind": "field",
+          "in": "body",
+          "name": "status",
+          "class": "value",
+          "value": "archived",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createOrder:body.status:invalid",
+          "level": "invalidInput",
+          "label": "createOrder:body.status:invalid",
+          "kind": "field",
+          "in": "body",
+          "name": "status",
+          "class": "invalid",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        }
+      ],
+      "pairs": [
+        {
+          "id": "createOrder:pair:1",
+          "inputs": [
+            "createOrder:body.status=active"
+          ],
+          "response": "createOrder:response:200:application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_Active"
+            },
+            {
+              "type": "drift",
+              "testcase": "C1: enum coverage",
+              "operation": "createOrder_ActiveAgain"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 3,
+            "asserted": 1,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 2,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 3,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 3,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
+    }
+  ],
+  "totals": {
+    "operations": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "responses": {
+      "total": 2,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
+    },
+    "inputs": {
+      "valid": {
+        "total": 3,
+        "asserted": 1,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 2,
+        "waived": 0
+      },
+      "invalid": {
+        "total": 3,
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 3,
+        "waived": 0
+      }
+    },
+    "inputResponse": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    }
+  }
+}

@@ -310,8 +310,9 @@ HTTP: `0` full coverage, `1` gaps, `2` error.
 Publishes the shared coverage artifact (`participant.role: consumer`) using the **consumer model**: the
 consumer's code sets the denominator, pacts say what is Tested, a provider spec (optional) only adds detail.
 Levels: operations, responses (success + statuses the handling code checks), valid inputs, response fields the
-code reads, input → response (interactions). Invalid inputs are not measured. States: Tested / Not tested /
-Excluded. Unresolved calls and unmatched interactions are listed, never dropped; over-specified pact fields and pact
+code reads, input → response (interactions). Invalid inputs are not measured. The artifact carries evidence
+(asserted / declared / waived) and totals counted by evidence; it has no states or percentages, and the script's
+summary derives them as Tested / Not tested / Excluded. Unresolved calls and unmatched interactions are listed, never dropped; over-specified pact fields and pact
 statuses the code does not handle are observations. Model, samples and schema:
 [`references/coverage-artifact-1.0.0-README.md`](references/coverage-artifact-1.0.0-README.md).
 

@@ -61,14 +61,34 @@
       "id": "GET /members/{memberId}/points",
       "method": "GET",
       "path": "/members/{memberId}/points",
-      "state": "tested",
       "matchedBy": "code",
       "items": [
+        {
+          "id": "GET /members/{memberId}/points",
+          "level": "operation",
+          "label": "GET /members/{memberId}/points",
+          "provenance": {
+            "evidence": "asserted"
+          },
+          "derivedFrom": [
+            "loc-1f956c8b3d48"
+          ],
+          "tests": [
+            {
+              "type": "pact",
+              "pact": "mobile-loyalty-api.pact.json",
+              "description": "points for a member",
+              "providerStates": []
+            }
+          ]
+        },
         {
           "id": "GET /members/{memberId}/points#response:2XX",
           "level": "response",
           "label": "2XX success response",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "2XX",
           "derivedFrom": [
             "loc-1f956c8b3d48"
@@ -86,7 +106,9 @@
           "id": "GET /members/{memberId}/points#response:404",
           "level": "response",
           "label": "404 handled response",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "status": "404",
           "derivedFrom": [
             "loc-c79d9c725c91"
@@ -96,7 +118,9 @@
           "id": "GET /members/{memberId}/points#field:2XX:balance",
           "level": "responseField",
           "label": "2XX balance",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "status": "2XX",
           "derivedFrom": [
             "loc-c79d9c725c91"
@@ -114,7 +138,9 @@
           "id": "GET /members/{memberId}/points#interaction:mobile-loyalty-api.pact.json:points for a member",
           "level": "inputResponse",
           "label": "points for a member -> 200",
-          "state": "tested",
+          "provenance": {
+            "evidence": "asserted"
+          },
           "derivedFrom": [
             "loc-1f956c8b3d48"
           ],
@@ -136,14 +162,26 @@
       "id": "POST /members/{memberId}/redemptions",
       "method": "POST",
       "path": "/members/{memberId}/redemptions",
-      "state": "notTested",
       "matchedBy": "code",
       "items": [
+        {
+          "id": "POST /members/{memberId}/redemptions",
+          "level": "operation",
+          "label": "POST /members/{memberId}/redemptions",
+          "provenance": {
+            "evidence": "declared"
+          },
+          "derivedFrom": [
+            "loc-ca7403e86d98"
+          ]
+        },
         {
           "id": "POST /members/{memberId}/redemptions#response:2XX",
           "level": "response",
           "label": "2XX success response",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "status": "2XX",
           "derivedFrom": [
             "loc-ca7403e86d98"
@@ -153,7 +191,9 @@
           "id": "POST /members/{memberId}/redemptions#input:body:rewardId",
           "level": "validInput",
           "label": "body:rewardId",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "derivedFrom": [
             "loc-ca7403e86d98"
           ]
@@ -162,7 +202,9 @@
           "id": "POST /members/{memberId}/redemptions#field:2XX:redemptionId",
           "level": "responseField",
           "label": "2XX redemptionId",
-          "state": "notTested",
+          "provenance": {
+            "evidence": "declared"
+          },
           "status": "2XX",
           "derivedFrom": [
             "loc-ca7403e86d98"
@@ -197,42 +239,57 @@
   ],
   "totals": {
     "operations": {
-      "tested": 1,
-      "notTested": 1,
-      "excluded": 0,
       "total": 2,
-      "percent": 50.0
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
     },
     "responses": {
-      "tested": 1,
-      "notTested": 2,
-      "excluded": 0,
       "total": 3,
-      "percent": 33.3
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 2,
+      "waived": 0
     },
     "inputs": {
       "valid": {
-        "tested": 0,
-        "notTested": 1,
-        "excluded": 0,
         "total": 1,
-        "percent": 0.0
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 1,
+        "waived": 0
       },
       "invalid": null
     },
     "responseFields": {
-      "tested": 1,
-      "notTested": 1,
-      "excluded": 0,
       "total": 2,
-      "percent": 50.0
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
     },
     "inputResponse": {
-      "tested": 1,
-      "notTested": 0,
-      "excluded": 0,
       "total": 1,
-      "percent": null
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
     },
     "unresolved": 0
   }
