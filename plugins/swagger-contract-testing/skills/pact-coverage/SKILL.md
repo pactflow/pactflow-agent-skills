@@ -327,7 +327,8 @@ call, not across the repo. Record what the code reads, not the spec's `required[
 - Pair per provider, not per repo. A provider you cannot name from a pact or the broker gets the name the code or config
   implies, and the manifest says so in `notes`.
 - Third-party SDKs and calls to hosts outside the pair are left out. Message pacts are not supported: the script reports
-  them under `notMeasured`.
+  them under `notMeasured`; use the AsyncAPI path below for message coverage.
+- Check a provider name against `list_pacticipants` before guessing one (see the manifest reference).
 
 **2. Get the pacts.** In order of preference:
 
@@ -345,11 +346,13 @@ call, not across the repo. Record what the code reads, not the spec's `required[
 **4. Calculate** (plain script, deterministic, **always exits 0**; never fails the build):
 
 ```bash
-uv run scripts/consumer_coverage.py --manifest consumer-manifest.json --pacts "pacts/*.json" \
+uv run <skill dir>/scripts/consumer_coverage.py --manifest consumer-manifest.json --pacts "pacts/*.json" \
   [--spec provider-openapi.yaml] [--locations full|hashed|none] [--exclude-statuses 418] \
   [--pairwise-cap 20] [--verifications verifications.json] [--check] [--strict] --out coverage-artifact.json
 # no pacts on purpose:     --no-pacts           (instead of --pacts)
 # pact from a broker:      --broker-url URL [--broker-token T] [--consumer C] [--provider P]
+# broker first, no manifest yet: --fetch-only --broker-url URL --save-pacts DIR --consumer C --provider P
+#   (saves the pact and prints the `tests` keys the manifest needs)
 ```
 
 - Run it with absolute paths: relative ones resolve against the directory you run it from.

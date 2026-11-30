@@ -235,6 +235,7 @@
   ],
   "unresolved": [],
   "warnings": [
+    "pact mobile-loyalty-api.pact.json has no consumer version, so whether it matches commit 4be7d20 is unknown (it may be stale)",
     "1 pact interaction(s) have no tests entry, so no test location: points for a member"
   ],
   "totals": {

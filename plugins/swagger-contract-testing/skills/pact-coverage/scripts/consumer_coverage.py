@@ -553,6 +553,7 @@ def build_artifact(
     verifications: dict[str, str] | None = None,
     pact_meta: list[Json] | None = None,
     extra_warnings: list[str] | None = None,
+    pacts_skipped: list[str] | None = None,
 ) -> Json:
     commit = str(manifest.get("commit", "unknown"))
     policy_excluded = {s.upper() for s in (exclude_statuses or [])}
@@ -814,6 +815,16 @@ def build_artifact(
                     }
                 )
 
+        if op["body"]:
+            listed = set(op["body"])
+            for ix in ixs:
+                body_sent = {f for f in _top_fields(ix["reqBody"], depth=1) if "." not in f}
+                extra = sorted(body_sent - listed)
+                if extra:
+                    warnings.append(
+                        f"{op_id}: pact interaction '{ix['description']}' sends request body field(s) the manifest "
+                        f"does not list: {', '.join(extra[:5])}{' ...' if len(extra) > 5 else ''}"
+                    )
         operation: Json = {
             "id": op_id,
             "method": method,
@@ -928,6 +939,11 @@ def build_artifact(
                 k: info[k] for k in ("name", "from", "sha256", "consumerVersion", "interactions") if k in info
             }
             version = str(info.get("consumerVersion") or "")
+            if not version and commit != "unknown":
+                warnings.append(
+                    f"pact {info['name']} has no consumer version, so whether it matches commit {commit} "
+                    "is unknown (it may be stale)"
+                )
             if version and commit != "unknown":
                 a_, b_ = version.lower(), commit.lower()
                 if not (a_.startswith(b_) or b_.startswith(a_)):
@@ -938,6 +954,8 @@ def build_artifact(
             messages_skipped += int(info.get("messagesSkipped", 0))
             pacts_read.append(pact_entry)
         source["pacts"] = pacts_read
+    if pacts_skipped:
+        source["pactsSkipped"] = list(pacts_skipped)
     if messages_skipped:
         warnings.append(f"{messages_skipped} message interaction(s) skipped: the consumer artifact measures HTTP only")
     for key_unused in sorted(set(test_locs) - used_test_keys)[:20] if interactions else []:
@@ -1035,7 +1053,7 @@ def _value_sent(ix: Json, key: str) -> Any:
 # ─── CLI ───────────────────────────────────────────────────────────────────────
 
 
-def _summary_checks(artifact: Json) -> list[str]:
+def _summary_checks(artifact: Json, reads_deliberate: bool = False) -> list[str]:
     """Self-check lines: locations, derivedFrom, why a level is n/a, and the warnings count."""
     items = [i for o in artifact["operations"] for i in o["items"]]
     locs = artifact.get("locations") or {}
@@ -1047,16 +1065,39 @@ def _summary_checks(artifact: Json) -> list[str]:
             lines.append(f"  {thin} location(s) lack a file, line or symbol (add them to the manifest)")
     if artifact["totals"]["responseFields"]["total"] == 0:
         lines.append(
-            "  Response fields n/a: the manifest records no reads (readsNothing / passThrough say it is deliberate)"
+            "  Response fields n/a: the manifest sets readsNothing / passThrough, so no reads are expected"
+            if reads_deliberate
+            else "  Response fields n/a: no reads are recorded in the manifest (a gap in discovery, not a finding)"
+        )
+    ops_t = artifact["totals"]["operations"]
+    if ops_t["total"] and ops_t["asserted"] == ops_t["total"]:
+        lines.append(
+            "  Every operation listed has a pact interaction: confirm the manifest lists every call in the code, "
+            "not only the ones the pact covers (the code sets the denominator)"
         )
     count = len(artifact.get("warnings") or [])
-    lines.append(
-        f"  Warnings: {count} (listed under 'warnings' in the artifact)" if count else "  Warnings: none (checks ran)"
-    )
+    if count:
+        lines.append(f"  Warnings: {count} (listed under 'warnings' in the artifact)")
+        lines.extend(f"    - {w}" for w in (artifact.get("warnings") or [])[:5])
+        if count > 5:
+            lines.append(f"    ... and {count - 5} more")
+    else:
+        lines.append("  Warnings: none (checks ran)")
     return lines
 
 
-def format_summary(artifact: Json) -> str:
+def _observation_breakdown(artifact: Json) -> str:
+    kinds: dict[str, int] = {}
+    for o in artifact["observations"]:
+        kinds[o["kind"]] = kinds.get(o["kind"], 0) + 1
+    examples = sorted({str(o["field"]) for o in artifact["observations"] if o.get("field")})[:3]
+    text = f"{len(artifact['observations'])}" + (
+        " (" + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) + ")" if kinds else ""
+    )
+    return text + (f"; e.g. {', '.join(examples)}" if examples else "")
+
+
+def format_summary(artifact: Json, reads_deliberate: bool = False) -> str:
     t = artifact["totals"]
 
     def line(name: str, lv: Json) -> str:
@@ -1072,8 +1113,9 @@ def format_summary(artifact: Json) -> str:
             line("Valid inputs", t["inputs"]["valid"]),
             line("Response fields", t["responseFields"]),
             f"  {'Invalid inputs':<16}{'not measured':>13}",
-            f"  Unresolved: {t['unresolved']}  Observations: {len(artifact['observations'])}",
-            *_summary_checks(artifact),
+            f"  Input -> response: {(t.get('inputResponse') or {}).get('asserted', 0)} interaction(s) matched",
+            f"  Unresolved: {t['unresolved']}  Observations: {_observation_breakdown(artifact)}",
+            *_summary_checks(artifact, reads_deliberate),
         ]
     )
 
@@ -1092,21 +1134,54 @@ def _schema_check(artifact: Json) -> str:
     )
 
 
+def _fetch_only(args: argparse.Namespace) -> int:
+    """Save the broker pact and list the `tests` keys the manifest needs, so discovery runs once, not twice."""
+    if not (args.broker_url and args.save_pacts and args.consumer and args.provider):
+        raise ValueError("--fetch-only needs --broker-url, --save-pacts, --consumer and --provider")
+    token = args.broker_token or os.environ.get("PACT_BROKER_TOKEN", "")
+    try:
+        ixs, info = fetch_broker_pact(args.broker_url, token, args.consumer, args.provider, args.save_pacts)
+    except BrokerPactMissing as missing:
+        print(
+            f"consumer coverage: {missing}; use a local pact file if you have one, otherwise --no-pacts",
+            file=sys.stderr,
+        )
+        return 0
+    counts: dict[str, int] = {}
+    for ix in ixs:
+        counts[ix["description"]] = counts.get(ix["description"], 0) + 1
+    print(json.dumps({"pact": info, "tests": {_tests_key(ix, counts): "" for ix in ixs}}, indent=2))
+    return 0
+
+
+def _tests_key(ix: Json, counts: dict[str, int]) -> str:
+    """The manifest `tests` key for an interaction: the description, plus #providerState when it repeats."""
+    state = (ix.get("providerStates") or [""])[0]
+    return f"{ix['description']}#{state}" if counts[ix["description"]] > 1 and state else str(ix["description"])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Consumer coverage artifact (schema 1.0.0) from a discovery manifest.")
-    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--manifest", help="discovery manifest (not needed with --fetch-only)")
     parser.add_argument("--pacts", nargs="*", default=[], help="pact files or globs (optional with --no-pacts)")
     parser.add_argument(
         "--no-pacts", action="store_true", help="run with no pacts on purpose: every item is Not tested"
     )
     parser.add_argument("--save-pacts", metavar="DIR", help="with --broker-url: also write the fetched pact into DIR")
+    parser.add_argument(
+        "--fetch-only",
+        action="store_true",
+        help="with --broker-url and --save-pacts: save the pact, print its 'tests' keys and stop (no manifest needed)",
+    )
     parser.add_argument("--broker-url", help="fetch the latest pact for the pair from this broker (read-only GET)")
     parser.add_argument("--broker-token", help="broker bearer token (default: PACT_BROKER_TOKEN)")
     parser.add_argument("--consumer", help="consumer pacticipant (default: manifest consumer.name)")
     parser.add_argument("--provider", help="provider pacticipant (default: manifest provider.name)")
     parser.add_argument("--strict", action="store_true", help="exit 1 when the calculation fails (default: always 0)")
     parser.add_argument(
-        "--check", action="store_true", help="validate the artifact against the 1.0.0 schema (needs jsonschema)"
+        "--check",
+        action="store_true",
+        help="validate the artifact against the 1.0.0 schema (jsonschema is a script dependency)",
     )
     parser.add_argument("--spec", help="optional provider OpenAPI spec (adds detail only)")
     parser.add_argument("--locations", choices=["full", "hashed", "none"], default="full")
@@ -1124,12 +1199,23 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit:  # usage errors must not fail the build either (--help exits 0 as usual)
         return 0
     try:
+        if args.fetch_only:
+            return _fetch_only(args)
+        if not args.manifest:
+            raise ValueError("--manifest is required (except with --fetch-only)")
         manifest = json.loads(Path(args.manifest).read_text())
         files = sorted({f for pattern in args.pacts for f in glob.glob(pattern)})
+        conflict_note = None
+        if args.no_pacts and files:
+            conflict_note = (
+                f"--no-pacts was given with {len(files)} pact file(s): the pacts are ignored, every item is Not tested"
+            )
+            files = []
         interactions, infos = load_pacts(files)
         consumer = args.consumer or (manifest.get("consumer") or {}).get("name")
         provider = args.provider or (manifest.get("provider") or {}).get("name")
-        notes: list[str] = []
+        notes: list[str] = [conflict_note] if conflict_note else []
+        skipped_pacts: list[str] = []
         kept: list[Json] = []
         for info in infos:  # a pact for another pair would silently mix providers
             other = [
@@ -1138,7 +1224,9 @@ def main(argv: list[str] | None = None) -> int:
                 if want and info.get(what) and str(info[what]).lower() != str(want).lower()
             ]
             if other:
-                notes.append(f"pact {info['name']} skipped: it is for {', '.join(other)}, not {consumer} -> {provider}")
+                skipped_pacts.append(
+                    f"pact {info['name']} skipped: it is for {', '.join(other)}, not {consumer} -> {provider}"
+                )
                 interactions = [ix for ix in interactions if ix["pact"] != info["name"]]
             else:
                 kept.append(info)
@@ -1157,7 +1245,7 @@ def main(argv: list[str] | None = None) -> int:
             notes.append(
                 "no pact files matched: every item is reported Not tested (use --no-pacts if that is deliberate)"
             )
-        for note in notes:
+        for note in [*skipped_pacts, *notes]:
             print(f"consumer coverage: {note}", file=sys.stderr)
         spec_info, spec_ops = (None, None)
         if args.spec:
@@ -1175,6 +1263,7 @@ def main(argv: list[str] | None = None) -> int:
             verifications,
             kept,
             notes,
+            skipped_pacts,
         )
         text = json.dumps(artifact, indent=2) + "\n"
         if args.out:
@@ -1182,7 +1271,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(text)
         if not args.quiet:
-            print(format_summary(artifact), file=sys.stderr)
+            deliberate = any(
+                isinstance(c, dict) and (c.get("readsNothing") or c.get("passThrough"))
+                for c in (manifest.get("calls") or [])
+            )
+            print(format_summary(artifact, deliberate), file=sys.stderr)
         if args.check:
             print(_schema_check(artifact), file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - the coverage step must never fail the build

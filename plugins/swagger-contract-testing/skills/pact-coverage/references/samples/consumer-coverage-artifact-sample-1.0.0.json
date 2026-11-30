@@ -814,6 +814,7 @@
     }
   ],
   "warnings": [
+    "pact checkout-product-api.pact.json has no consumer version, so whether it matches commit 9f2c1ab is unknown (it may be stale)",
     "3 pact interaction(s) have no tests entry, so no test location: create an order, list books by price, ping"
   ],
   "totals": {

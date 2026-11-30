@@ -84,6 +84,10 @@ provider result can leave them to the publish.
 - **Operations and items.** `operations[]` are the operations the code calls; each has `callSites` (location ids) and `items[]`. The first item
   has level `operation` and carries the operation's own evidence (`asserted` when any interaction matches its method and path); the rest
   are responses, valid inputs, response fields and input → response. Every item carries `derivedFrom` (the call site or handler it comes from).
+- **Names and counts.** An operation is identified by `id`, `method` and `path`; it has no `label` (only items do). There is no
+  item total in `totals` (they count by evidence); the script's stderr summary prints `Items without derivedFrom: N of M`, and the
+  number of pact interactions is `totals.inputResponse`. `source.pactsSkipped` lists pact files left out because they are for
+  another pair.
 - **n/a.** A level with a total of 0 has no percentage. For Response fields it means the manifest recorded no reads (discovery did not
   record them, or the code reads nothing: `readsNothing` / `passThrough` say it is deliberate). It is not a gap.
 - **Observations** have no denominator, evidence or percentage: `overSpecifiedResponseField` (a pact field the code never reads, at any

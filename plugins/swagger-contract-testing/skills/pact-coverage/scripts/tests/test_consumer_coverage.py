@@ -692,3 +692,128 @@ def test_spec_is_recorded_with_file_name_and_hash(tmp_path):
     spec.write_text("openapi: 3.0.0\ninfo: {title: T, version: '1'}\npaths: {}\n")
     info, _ = cc.load_spec_operations(str(spec))
     assert info["file"] == "provider.yaml" and len(info["sha256"]) == 64
+
+
+def test_skipped_pacts_are_not_artifact_warnings(tmp_path, capsys):
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({"consumer": {"name": "x"}, "provider": {"name": "y"}, "interactions": []}))
+    out = tmp_path / "a.json"
+    cc.main(["--manifest", str(FIX / "checkout-manifest.json"), "--pacts", str(other), "--out", str(out), "--quiet"])
+    art = json.loads(out.read_text())
+    assert any("other.json skipped" in s for s in art["source"]["pactsSkipped"])
+    assert not any("other.json skipped" in w for w in art["warnings"])
+
+
+def test_pact_without_consumer_version_warns_staleness_unknown(checkout):
+    assert any("no consumer version" in w and "unknown" in w for w in checkout["warnings"])
+
+
+def test_request_body_fields_missing_from_manifest_are_warned():
+    m = {
+        "commit": "c1",
+        "calls": [{"method": "POST", "path": "/users", "successStatus": "201", "inputs": {"body": [{"name": "name"}]}}],
+    }
+    ix = {
+        "pact": "p.json",
+        "description": "create",
+        "providerStates": [],
+        "method": "POST",
+        "path": "/users",
+        "query": {},
+        "headers": {},
+        "reqBody": {"name": "a", "admins": [1]},
+        "status": 201,
+        "respBody": None,
+    }
+    art = cc.build_artifact(m, [ix])
+    assert any("admins" in w and "does not list" in w for w in art["warnings"])
+    assert not any("'name'" in w for w in art["warnings"])
+
+
+def test_fetch_only_saves_pact_and_lists_tests_keys(tmp_path, monkeypatch, capsys):
+    pact = {
+        "consumer": {"name": "c"},
+        "provider": {"name": "p"},
+        "interactions": [
+            {
+                "description": "get",
+                "providerStates": [{"name": "a"}],
+                "request": {"method": "GET", "path": "/x"},
+                "response": {"status": 200},
+            },
+            {
+                "description": "get",
+                "providerStates": [{"name": "b"}],
+                "request": {"method": "GET", "path": "/x"},
+                "response": {"status": 404},
+            },
+            {"description": "once", "request": {"method": "GET", "path": "/y"}, "response": {"status": 200}},
+        ],
+    }
+    monkeypatch.setattr(
+        cc,
+        "fetch_broker_pact",
+        lambda *a, **k: cc._interactions_from_pact(pact, "c-p.json")[0:1] + ({"name": "c-p.json"},),
+    )
+    rc = cc.main(
+        [
+            "--fetch-only",
+            "--broker-url",
+            "https://b",
+            "--save-pacts",
+            str(tmp_path),
+            "--consumer",
+            "c",
+            "--provider",
+            "p",
+        ]
+    )
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert list(out["tests"]) == ["get#a", "get#b", "once"]
+
+
+def test_fetch_only_needs_its_flags(capsys):
+    assert cc.main(["--fetch-only"]) == 0
+    assert "--fetch-only needs" in capsys.readouterr().err
+
+
+def test_no_pacts_wins_over_pacts_and_says_so(tmp_path, capsys):
+    pact = _write_pact(tmp_path, "mine.json")
+    out = tmp_path / "a.json"
+    cc.main(["--manifest", _manifest_file(tmp_path), "--no-pacts", "--pacts", pact, "--out", str(out), "--quiet"])
+    art = json.loads(out.read_text())
+    assert "pacts" not in art["source"]
+    assert "pacts are ignored" in capsys.readouterr().err
+    assert any("pacts are ignored" in w for w in art["warnings"])
+
+
+def test_summary_shows_warning_text_observation_kinds_and_input_response(checkout):
+    text = cc.format_summary(checkout)
+    assert "Input -> response:" in text
+    assert "no consumer version" in text  # warning text, not just a count
+    obs = len(checkout["observations"])
+    assert f"Observations: {obs}" in text
+
+
+def test_summary_hint_when_every_listed_operation_has_a_pact(checkout):
+    ops = checkout["totals"]["operations"]
+    assert ops["asserted"] == ops["total"]
+    assert "confirm the manifest lists every call" in cc.format_summary(checkout)
+    art = json.loads(json.dumps(checkout))
+    art["totals"]["operations"]["asserted"] -= 1
+    art["totals"]["operations"]["declared"] += 1
+    assert "Every operation listed has a pact" not in cc.format_summary(art)
+
+
+def test_summary_na_message_depends_on_deliberate_reads():
+    m = {"commit": "c1", "calls": [{"method": "GET", "path": "/a", "successStatus": "200", "readsNothing": True}]}
+    art = cc.build_artifact(m, [])
+    assert "no reads are expected" in cc.format_summary(art, True)
+    assert "a gap in discovery" in cc.format_summary(art, False)
+
+
+def test_summary_warnings_are_not_truncated(checkout):
+    art = json.loads(json.dumps(checkout))
+    art["warnings"] = ["x" * 300]
+    assert "x" * 300 in cc.format_summary(art)
