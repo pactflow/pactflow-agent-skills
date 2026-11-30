@@ -825,15 +825,20 @@ def build_artifact(
                 )
 
         if op["body"]:
-            listed = set(op["body"])
+            listed = {n.replace("[]", "").lstrip(".") for n in op["body"]}
+            unlisted: dict[str, int] = {}
             for ix in ixs:
-                body_sent = {f for f in _top_fields(ix["reqBody"], depth=1) if "." not in f}
-                extra = sorted(body_sent - listed)
-                if extra:
-                    warnings.append(
-                        f"{op_id}: pact interaction '{ix['description']}' sends request body field(s) the manifest "
-                        f"does not list: {', '.join(extra[:5])}{' ...' if len(extra) > 5 else ''}"
-                    )
+                for f in _top_fields(ix["reqBody"], depth=1):
+                    covered = "." in f or any(n == f or n.startswith(f + ".") for n in listed)
+                    if not covered:
+                        unlisted[f] = unlisted.get(f, 0) + 1
+            if unlisted:
+                unlisted_text = ", ".join(sorted(unlisted)[:6]) + (" ..." if len(unlisted) > 6 else "")
+                warnings.append(
+                    f"{op_id}: pact request bodies send field(s) the manifest does not list: {unlisted_text} "
+                    "(constants the code always sends are fine to leave out; a field the code never sends is a "
+                    "pact/code mismatch)"
+                )
         operation: Json = {
             "id": op_id,
             "method": method,

@@ -85,7 +85,7 @@ Ask one question: what does the code do with a non-success response from this ca
 | A bare `catch` that rethrows a new error, with no wrapper check and no status named | `[]` (this is the row above: nothing names or handles a status) |
 | A library rejects non-2xx by default (axios `validateStatus`, `raise_for_status`) and nothing in this repo catches or names a status | `[]`: the code does not handle a status. If a caller does catch every error generically, use `non-2XX` (the row above); the two rows differ only by whether something in the repo handles the failure |
 | A named 5xx check (`status >= 500`) | `["non-2XX"]` and say so in `notes` (`5XX` is not supported) |
-| Several success codes (200 result, 202 poll, 204 no body) | Pin `successStatus` to the main result (the code you check for, usually `200`) and list the other success codes by number in `handledStatuses` (`["202"]`); a 204 with no body also gets `readsNothing`. Never leave `successStatus` out while listing a 2xx code in `handledStatuses`: one interaction would count for both items (the script warns) |
+| Several success codes (200 result, 202 poll, 204 no body) | Pin `successStatus` to the main result (the code you check for, usually `200`) and list the other success codes by number in `handledStatuses` (`["202"]`); a 204 with no body also gets `readsNothing`. A call that returns 202 and checks no status at all: leave `successStatus` out and list nothing in `handledStatuses`. Never leave `successStatus` out while listing a 2xx code in `handledStatuses`: one interaction would count for both items (the script warns) |
 | A 200 whose body carries an error (`error=` in a 200) | Not expressible: say so in `notes` |
 | Statuses named by a shared error component or page that wraps the call (a `404`/`401` check in a server-await tag), not by the call's own wrapper or handler | Leave them out: they are not this call's handling; say so in `notes` |
 | A helper that names `401`/`403` (`raise_for_status`, a typed `HttpError4xx`) that the call site never reaches | List a code only if this call's own handler or wrapper names it |
@@ -217,6 +217,24 @@ specific status (`202`) for the other's body.
 - **Query built from an object** (`qs.stringify`, ternary tails): list the keys the code varies, with `optional: true`
   for keys it sometimes omits. A key sent on every call is not varied: leave it out. A constant auth header is not an input.
 - **One endpoint reached through a shared helper** (a `tenant()` function calling three endpoints): the `callSite` is the line of each request inside it; give each call its own `line` where the helper builds it.
+- **`defaults` carries `handledStatuses` and `handlers` only**, not `responseFields`: repeat error-body reads on each call that records
+  reads. A call's own `handledStatuses` replaces the default, so re-list `4XX`/`non-2XX` when you add `202`.
+- **A response header the code reads** (`X-Pactflow-Ai-Version`, a status carried in a header): there is no slot for it; say so in `notes`.
+- **A scalar-array field** (`aiPermissions`, a list of strings): list the array name itself.
+- **A wrapper that splits 4xx from 5xx** (reads the error body on 4xx, bails on anything else): `["4XX","non-2XX"]`; each is a separate
+  response item, so two can be Not tested per operation.
+- **A per-user context header always sent** (`x-pf-user-context`): leave it out, like any header sent on every call.
+- **`callSite` when the request is made in a shared helper**: `symbol` is the endpoint method, `line` is the line in that method that
+  delegates to the helper; list the helper under `handlers`.
+- **Wrapper versus global catch**: a wrapper that throws on non-2xx makes `non-2XX`; a catch in a global dispatcher or error middleware
+  that turns it into a reply is not this call's handling.
+- **`consumer.repository`**: the remote URL if there is one, otherwise the repository name.
+- **A specific status key must match what the pact returns.** Reads keyed `200` for a call whose pact returns `201` stay declared;
+  use `2XX`/`success` for the success response, or the exact status.
+- **A repo with only message pacts for a provider**: no manifest is needed. A manifest with `calls: []` is accepted and the artifact
+  reports `notMeasured: messagePacts`.
+- **A pact test that drives a different method than the production call** (`createUser` in tests, `createOrUpdateUser` in code): attribute the
+  interaction to the test's call and say so in `notes`.
 - **A 2xx body carrying an error** (`200` with `error=`): not expressible; say so in `notes`.
 - **Optional path tail** (two templates): one call each, both with the same `callSite`.
 - **Consumer name**: the name the pact test config uses, not the repo name.
@@ -304,5 +322,5 @@ specific status (`202`) for the other's body.
 `consumer_coverage.py` lists in the artifact's `warnings`: unknown manifest keys (they are ignored, not guessed at), template syntax in a path, a
 `callSite` without file, line or symbol, `tests` keys that match no interaction, interactions with no `tests` entry, pacts built
 from another commit, pacts with no consumer version (staleness unknown), and pact request-body fields the manifest does not list
-for an operation that lists body inputs (the code may never send them: fix the pact or the manifest). The summary on stderr also
+for an operation that lists body inputs, one grouped warning per operation. Constants the code always sends (`grant_type`, `isAdmin: false`) are fine to leave out; a field the code never sends is a pact/code mismatch. Nested names count for their parent (`members[].email` covers `members`). The summary on stderr also
 prints `Items without derivedFrom: N of M`: that is the item count, and the check for `derivedFrom`. Pass `--check` to validate the artifact against the schema: it is off by default, and `jsonschema` is a script dependency so plain `uv run` can run it. `--no-pacts` together with `--pacts` ignores the pacts and says so. The stderr summary prints the first five warnings and the observation kinds. A malformed manifest prints `consumer coverage skipped, NO artifact written` and still exits 0; read stderr.

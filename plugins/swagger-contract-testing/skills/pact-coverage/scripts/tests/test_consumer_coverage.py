@@ -889,3 +889,36 @@ def test_warns_when_a_2xx_is_handled_but_success_status_is_unset():
     assert any("pin successStatus" in w for w in cc.build_artifact(m, [])["warnings"])
     m["calls"][0]["successStatus"] = "200"
     assert not any("pin successStatus" in w for w in cc.build_artifact(m, [])["warnings"])
+
+
+def test_body_warning_ignores_parents_of_listed_nested_fields_and_groups_per_operation():
+    m = {
+        "commit": "c1",
+        "calls": [
+            {
+                "method": "POST",
+                "path": "/o",
+                "successStatus": "201",
+                "inputs": {"body": [{"name": "members[].email"}]},
+            }
+        ],
+    }
+
+    def ix(n, extra):
+        return {
+            "pact": "p",
+            "description": f"d{n}",
+            "providerStates": [],
+            "method": "POST",
+            "path": "/o",
+            "query": {},
+            "headers": {},
+            "reqBody": {"members": [{"email": "a"}], **extra},
+            "status": 201,
+            "respBody": None,
+        }
+
+    art = cc.build_artifact(m, [ix(1, {"admins": []}), ix(2, {"admins": [], "grant_type": "x"})])
+    body_warnings = [w for w in art["warnings"] if "does not list" in w]
+    assert len(body_warnings) == 1
+    assert "admins" in body_warnings[0] and "grant_type" in body_warnings[0] and "members" not in body_warnings[0]
