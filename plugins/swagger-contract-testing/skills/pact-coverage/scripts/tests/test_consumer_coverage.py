@@ -882,3 +882,10 @@ def test_free_form_input_is_one_item_and_optional_adds_none():
         "POST /u#input:body:seat=B",
         "POST /u#input:body:tag",
     ]
+
+
+def test_warns_when_a_2xx_is_handled_but_success_status_is_unset():
+    m = {"commit": "c1", "calls": [{"method": "POST", "path": "/a", "handledStatuses": ["202"]}]}
+    assert any("pin successStatus" in w for w in cc.build_artifact(m, [])["warnings"])
+    m["calls"][0]["successStatus"] = "200"
+    assert not any("pin successStatus" in w for w in cc.build_artifact(m, [])["warnings"])

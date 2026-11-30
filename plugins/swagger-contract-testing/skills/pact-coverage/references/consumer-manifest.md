@@ -85,7 +85,7 @@ Ask one question: what does the code do with a non-success response from this ca
 | A bare `catch` that rethrows a new error, with no wrapper check and no status named | `[]` (this is the row above: nothing names or handles a status) |
 | A library rejects non-2xx by default (axios `validateStatus`, `raise_for_status`) and nothing in this repo catches or names a status | `[]`: the code does not handle a status. If a caller does catch every error generically, use `non-2XX` (the row above); the two rows differ only by whether something in the repo handles the failure |
 | A named 5xx check (`status >= 500`) | `["non-2XX"]` and say so in `notes` (`5XX` is not supported) |
-| Several success codes (200 result, 202 poll, 204 no body) | Leave `successStatus` out and list the success codes you would not call the main result by number (the `202`, the `204`); the main one is the success item; a 204 with no body gets `readsNothing` |
+| Several success codes (200 result, 202 poll, 204 no body) | Pin `successStatus` to the main result (the code you check for, usually `200`) and list the other success codes by number in `handledStatuses` (`["202"]`); a 204 with no body also gets `readsNothing`. Never leave `successStatus` out while listing a 2xx code in `handledStatuses`: one interaction would count for both items (the script warns) |
 | A 200 whose body carries an error (`error=` in a 200) | Not expressible: say so in `notes` |
 | Statuses named by a shared error component or page that wraps the call (a `404`/`401` check in a server-await tag), not by the call's own wrapper or handler | Leave them out: they are not this call's handling; say so in `notes` |
 | A helper that names `401`/`403` (`raise_for_status`, a typed `HttpError4xx`) that the call site never reaches | List a code only if this call's own handler or wrapper names it |
@@ -96,8 +96,8 @@ Ask one question: what does the code do with a non-success response from this ca
 
 A `202` that carries a body is both a handled status (`handledStatuses: ["202"]`) and a place for reads (`responseFields: {"202": [...]}`).
 
-`responseFields` and `passThrough` keys follow the same names: `202`, `2XX`, `4XX`, `non-2XX`. For two success codes use the
-specific status (`202`) for the body that code carries, not `2XX`, which resolves to the success item only.
+`responseFields` and `passThrough` keys follow the same names: `202`, `2XX`, `4XX`, `non-2XX`. For two success codes pin `successStatus` to the main one and use the
+specific status (`202`) for the other's body.
 
 ## Choosing inputs
 
@@ -188,9 +188,7 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
   varies are measured, so a constant is not an input.
 - **Shared handler** (a `fetch` wrapper that checks statuses for every call): list it under `handlers` on each call it
   serves; the same location is stored once.
-- **Two success codes** (200 result or 202 poll): leave `successStatus` out and list the other in `handledStatuses`.
-  A wrapper that throws on any non-2xx is `non-2XX`; 5xx stays Excluded even then, unless a pact interaction returns
-  it and the wrapper is `non-2XX`, in which case that interaction counts as Tested.
+- **Two success codes** (200 result or 202 poll): pin `successStatus: "200"` and list `"202"` in `handledStatuses`; reads for the poll body go under `responseFields` key `"202"`. A wrapper that throws on any non-2xx adds `non-2XX`; 5xx stays Excluded even then, unless a pact interaction returns it and the wrapper is `non-2XX`, in which case that interaction counts as Tested.
 - **Which of `readsNothing` / `passThrough`.** Follow the body to where it ends. A client method that returns the body to a caller
   who awaits it and drops it is `readsNothing`; one whose caller returns it onward (to its own client, a queue, storage) is
   `passThrough`. Use the call whose code ends the body's life, and say which in `notes`. The choice matters: `readsNothing` reports
@@ -199,6 +197,8 @@ specific status (`202`) for the body that code carries, not `2XX`, which resolve
 - **`readsNothing` vs `passThrough`**: `readsNothing` if the call site discards the body, even when a helper parsed it;
   `passThrough` if the body is returned to a caller unread. Record it on the call that sends it on. For 204, use
   `readsNothing`.
+- **Python module functions in `callSite.symbol`**: `module.function` (`pactflow.tenant`); methods are `Class.method`.
+- **`commit`**: any unambiguous sha, short or full.
 - **Test `line`**: the line of the `uponReceiving` call when there is one, otherwise the test's own line; `symbol` is the test name.
 - **Test symbols**: the test's own name: the `it()`/`test()` title (JS), test function name (pytest, JUnit, Rust `#[tokio::test]` fn, with its line), or the `uponReceiving`
   line when there is none. Say which in `notes`. Match pact descriptions exactly (interpolated values resolved).

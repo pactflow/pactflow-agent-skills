@@ -453,6 +453,13 @@ def _check_call(call: Json, warn: list[str]) -> None:
         missing = [k for k in ("file", "line", "symbol") if not site.get(k)]
         if missing:
             warn.append(f"call {label}: callSite lacks {', '.join(missing)}")
+    two_xx = [str(c) for c in call.get("handledStatuses") or [] if re.fullmatch(r"2\d\d", str(c))]
+    if two_xx and not call.get("successStatus"):
+        warn.append(
+            f"call {label}: handledStatuses lists {', '.join(two_xx)} but successStatus is not set, so a "
+            f"{two_xx[0]} interaction counts for both the success item and the {two_xx[0]} item: pin successStatus "
+            "to the main success code"
+        )
     inputs = call.get("inputs") or {}
     for key in inputs:
         if key not in KNOWN_INPUT_KEYS:
