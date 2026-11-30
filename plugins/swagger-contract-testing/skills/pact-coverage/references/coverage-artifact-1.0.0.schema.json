@@ -1,0 +1,1080 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pactflow.io/schemas/coverage-artifact-1.0.0.schema.json",
+  "title": "Coverage artifact 1.0.0",
+  "description": "The coverage of one API definition, written by a producer (Drift for a provider, the pact-coverage skill for a consumer) and read by PactFlow. One schema serves both sides; participant.role says which side wrote it.\n\nEVIDENCE, NOT STATES. The artifact carries the evidence for each item (provenance.evidence and provenance.reason) and totals counted by evidence. It carries no states and no percentages: the reader derives them, so the rules can change on read without a new artifact. A reader ignores a state or a percentage that a producer writes anyway.\n\nState of an item, from provenance.evidence and provenance.reason:\n  asserted                      -> Tested               (counts as covered)\n  observed, reason=failing      -> Failing              (counts as covered)\n  observed, reason=implicit     -> Not tested directly  (not covered)\n  observed, any other reason    -> Not tested directly  (not covered; a reader must not fail on a reason it does not know)\n  declared                      -> Not tested           (not covered)\n  waived                        -> Excluded             (not in the denominator; provenance.waiver.reason says why)\n\nCoverage % of a level = (asserted + observed.failing) / (total - waived), as a percentage. Valid and invalid inputs are two levels, each with its own percentage. There is no percentage when the denominator is 0, and none for input -> response (a pair only exists where a test made it, so none are declared).\n\nLEVELS. Every operation has exactly one item with level 'operation', which carries the operation's own evidence; the other items are its responses, valid inputs, invalid inputs, response fields (consumer) and input -> response (consumer). totals counts the items of each level by evidence: totals.operations counts the operation items, totals.responses the response items, and so on. Providers list input -> response pairs in operations[].pairs; consumers list them as items with level 'inputResponse'. Both are counted in totals.inputResponse.\n\nPARENTS. An item with a parent (the fields of a oneOf variant, or of a request media type with its own schema) is counted in the totals only once its parent has been reached: when the parent's evidence is asserted or observed, and so is its own parent's. An item that is waiting for its parent is listed, and is not counted. The totals must equal what the items give by this rule, and a reader checks that on ingest.\n\nPROVIDER MODEL (participant.role = provider, or no participant). The items come from the API definition. Pairs: an input to response pair is the inputs that a test chose (targeted) and the response it declared that it expects and received; tests that chose the same inputs and the same response make one pair. Its evidence is asserted when a passing test made it, and observed with the reason failing when only failing tests did. Combinations (crossCoverage, strength 2): a combination is two input values of different fields that one test chose together. Values of one field are never combined, nor are values of different oneOf variants (or of fields in them), nor a field with the variant or media type it is under, nor the classes missing and invalid. Each fieldPair lists the pairs of values that were covered; the ones that were not are worked out from the items (total minus the covered ones). The crossCoverage totals count a covered pair by its evidence, and the rest as declared. At most policy.maxFieldPairs field pairs are measured for an operation, and the operation says so in notMeasured (reason maxFieldPairs) when there were more. What the model does not measure is listed in notMeasured, per operation or for the report.\n\nCONSUMER MODEL (participant.role = consumer). The code sets the denominator: coverage items come from the provider operations the consumer's code calls. A provider specification, when present, adds detail to those items and never adds operations the code does not call. Levels: operations (operations the code calls); responses (the success response plus each status the handling code checks; the first release uses this 'handled' model only); validInputs (parameters, body fields and values the code sends); responseFields (response fields the code reads; a oneOf variant's fields count only once that variant is reached); inputResponse (pact interactions); invalid inputs are not measured (totals.inputs.invalid is null). Evidence: asserted (a pact interaction covers it), declared (the code relies on it, no interaction covers it), waived (left out on purpose, with provenance.waiver.reason). Consumers do not use observed in this version: pact files hold only passing interactions, and a failed provider verification is a compatibility problem the matrix already shows, so it does not change coverage. Unresolved calls (and pact interactions matching no operation) are listed in 'unresolved', never dropped, and are left out of every percentage; totals.unresolved shows the count. Nothing is excluded silently: items the default model leaves out (5xx, 3xx, default responses, status ranges) are listed as waived with a reason. A response field a pact interaction includes but the code never reads is an 'observation': no denominator, no evidence, no percentage. counterparty is only written by a consumer.\n\nLOCATIONS. Locations are carried in the report-level 'locations' table and referenced by id from derivedFrom, nearestTests, callSites and tests[].location; code snippets and function bodies are never published.\n\nIDS AND TRENDS. Item ids are only meaningful inside one artifact. Trends must use the totals. A change of source.coverageModelRef.specHash or source.coverageModelRef.modelVersion means the items changed, so a percentage that changed with it is not a regression. The same input always gives the same artifact: no timestamps or random ids are emitted.\n\nEXTENSIBILITY. Readers and producers ignore fields they do not know. The schema allows extra fields at every level so the format can grow in a minor version without breaking a publish; a coverage part is never rejected for carrying one. A reader treats an unknown provenance.reason as implicit, an unknown notMeasured reason as not measured, and an unknown item level, kind or 'in' as shown but not counted differently.\n\nREQUIRED FIELDS. policy is required and repeats source.coverageModelRef.policy, so a producer that has both writes both. label is required; a producer without a label (Drift) writes the item id.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "source",
+    "policy",
+    "operations",
+    "totals"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.\\d+\\.\\d+$"
+    },
+    "participant": {
+      "type": "object",
+      "required": [
+        "role",
+        "name"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "provider",
+            "consumer"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        }
+      },
+      "description": "Who the coverage is for. A provider's artifact may leave it out, as the publish says who the provider is."
+    },
+    "counterparty": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "description": "Consumer only: the provider the consumer calls. A provider's artifact leaves it out."
+    },
+    "source": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string"
+        },
+        "specification": {
+          "description": "Provider specification used to add detail. Absent when none was available.",
+          "type": "object",
+          "required": [
+            "format"
+          ],
+          "properties": {
+            "format": {
+              "enum": [
+                "openapi",
+                "asyncapi"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "analysis": {
+          "description": "How the consumer code was analysed (discovery). Consumer only.",
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "manifestVersion": {
+              "type": "string"
+            },
+            "manifestSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "configSha256": {
+              "description": "Hash of the policy settings the report was calculated with.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "tool": {
+          "description": "Producer name and version, e.g. 'drift-generate-results@0.3.0'.",
+          "type": "string"
+        },
+        "generationMethod": {
+          "description": "Provider. How the tests were produced. Not used to decide a state.",
+          "$ref": "#/$defs/generation"
+        },
+        "coverageModelRef": {
+          "description": "Provider and consumer. The rules in force when the report was produced, so a report can be interpreted later.",
+          "type": "object",
+          "properties": {
+            "namespace": {
+              "type": "string"
+            },
+            "spec": {
+              "type": "string"
+            },
+            "specHash": {
+              "type": "string"
+            },
+            "modelVersion": {
+              "type": "string"
+            },
+            "policy": {
+              "type": "object",
+              "properties": {
+                "largeEnumLimit": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maxDepth": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxFieldPairs": {
+                  "description": "Defaults to 200 when left out.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fieldLimits": {
+                  "description": "Enum limits that replace largeEnumLimit for single fields.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "operation",
+                      "location",
+                      "largeEnumLimit"
+                    ],
+                    "properties": {
+                      "operation": {
+                        "type": "string"
+                      },
+                      "location": {
+                        "type": "string"
+                      },
+                      "largeEnumLimit": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pacts": {
+          "description": "The pacts the coverage was calculated from, so a pact for another commit is visible.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "from": {
+                "enum": [
+                  "file",
+                  "broker"
+                ]
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "consumerVersion": {
+                "type": "string"
+              },
+              "interactions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "commitMismatch": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "responses": {
+          "description": "Consumer only. 'handled' is the only value in the first release; 'declared' arrives with PACT-7918.",
+          "enum": [
+            "handled",
+            "declared"
+          ]
+        },
+        "excludeStatuses": {
+          "description": "Status codes the producer excluded from the denominator.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locations": {
+          "enum": [
+            "full",
+            "hashed",
+            "none"
+          ]
+        },
+        "pairwiseCap": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "largeEnumLimit": {
+          "description": "An enum with more values than this is measured as supported and invalid, not value by value. 0 measures every enum that way.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxFieldPairs": {
+          "description": "Defaults to 200 when left out.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fieldLimits": {
+          "description": "Enum limits that replace largeEnumLimit for single fields.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "operation",
+              "location",
+              "largeEnumLimit"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              },
+              "largeEnumLimit": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "locations": {
+      "description": "Report-level table of code and specification locations, keyed by id. Omitted when policy.locations is 'none'.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/location"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/operation"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unresolved"
+      }
+    },
+    "totals": {
+      "$ref": "#/$defs/totals"
+    },
+    "crossCoverage": {
+      "$ref": "#/$defs/crossCoverage"
+    },
+    "notMeasured": {
+      "description": "Report-level: things the model does not measure that are not tied to one operation.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/notMeasured"
+      }
+    },
+    "warnings": {
+      "description": "Problems the producer noticed in its inputs (unknown manifest keys, template syntax in a path, missing locations, pacts for another commit). Never affects a percentage.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "crossCoverage": {
+      "description": "Pairwise (strength 2) measured coverage of field value combinations.",
+      "type": "object",
+      "required": [
+        "strength",
+        "totals"
+      ],
+      "properties": {
+        "strength": {
+          "const": 2
+        },
+        "totals": {
+          "$ref": "#/$defs/levelTotal",
+          "description": "The value pairs counted by evidence: covered ones by their evidence, the rest as declared."
+        },
+        "fieldPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "fields",
+              "total",
+              "covered"
+            ],
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "covered": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "values",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "tests": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/testRef"
+                      }
+                    },
+                    "provenance": {
+                      "$ref": "#/$defs/provenance"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valuesLimited": {
+          "description": "True when an axis had more values than the large-enum limit and was cut.",
+          "type": "boolean"
+        }
+      }
+    },
+    "generation": {
+      "description": "How the evidence arose.",
+      "enum": [
+        "generated",
+        "organic",
+        "sampled",
+        "production-observed",
+        "production-sampled"
+      ]
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "id",
+        "level",
+        "label",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "operation",
+            "response",
+            "validInput",
+            "invalidInput",
+            "responseField",
+            "inputResponse"
+          ],
+          "description": "'operation' for the operation itself (one per operation). 'inputResponse' is used by consumers; providers use operations[].pairs. A request item of a provider is a validInput, or an invalidInput when its class is missing or invalid."
+        },
+        "label": {
+          "type": "string"
+        },
+        "derivedFrom": {
+          "description": "Location ids (call site or handler) the item comes from.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nearestTests": {
+          "description": "Location ids of the nearest existing tests.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/testRef"
+          }
+        },
+        "status": {
+          "description": "Response and response-field items: the HTTP status key as declared (200, 4XX, default).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detail": {
+          "type": "object"
+        },
+        "kind": {
+          "description": "Provider. What the item is.",
+          "enum": [
+            "operation",
+            "response",
+            "mediaType",
+            "param",
+            "field"
+          ]
+        },
+        "in": {
+          "description": "Provider. Where an input is.",
+          "enum": [
+            "query",
+            "path",
+            "header",
+            "cookie",
+            "body",
+            null
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class": {
+          "description": "Provider. The class of the input.",
+          "enum": [
+            "present",
+            "absent",
+            "null",
+            "value",
+            "variant",
+            "supported",
+            "missing",
+            "invalid",
+            "empty",
+            "non-empty",
+            null
+          ]
+        },
+        "value": {
+          "description": "Provider. The value, for the classes that have one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variant": {
+          "description": "Provider. oneOf/anyOf variant the item belongs to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent": {
+          "description": "Provider. Id of the item this one qualifies; the parent rule depends on it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mediaType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occurrenceCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      }
+    },
+    "levelTotal": {
+      "description": "How many items of a level there are with each kind of evidence. total includes the waived items. There is no percentage: the reader works it out as (asserted + observed.failing) / (total - waived).",
+      "type": "object",
+      "required": [
+        "total",
+        "asserted",
+        "observed",
+        "declared",
+        "waived"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "asserted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tested."
+        },
+        "observed": {
+          "description": "Counted by reason. A reason the reader does not know counts as implicit.",
+          "type": "object",
+          "required": [
+            "failing",
+            "implicit"
+          ],
+          "properties": {
+            "failing": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Failing."
+            },
+            "implicit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Not tested directly."
+            }
+          }
+        },
+        "declared": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not tested."
+        },
+        "waived": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Excluded."
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "call-site",
+            "handler",
+            "test",
+            "specification"
+          ]
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "hash": {
+          "description": "Hash of the call (never its source), so an agent can find it again after lines move.",
+          "type": "string"
+        },
+        "fileHash": {
+          "description": "Hashed mode: hash of the file path, so a local agent can find the code by hashing its own paths.",
+          "type": "string"
+        },
+        "symbolHash": {
+          "description": "Hashed mode: hash of the symbol name.",
+          "type": "string"
+        }
+      }
+    },
+    "notMeasured": {
+      "description": "Provider. Places the model deliberately does not measure.",
+      "type": "object",
+      "required": [
+        "location",
+        "reason"
+      ],
+      "properties": {
+        "location": {
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why: depth, variants, variantNegative, cookie, unreadable or maxFieldPairs. A reader treats an unknown reason as not measured.",
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "operation": {
+          "type": "string"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "kind",
+        "operation",
+        "interaction"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "overSpecifiedResponseField",
+            "unhandledResponseStatus"
+          ],
+          "description": "overSpecifiedResponseField: a pact field the code never reads. unhandledResponseStatus: a pact status the code does not handle."
+        },
+        "operation": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "interaction": {
+          "$ref": "#/$defs/testRef"
+        },
+        "handlerChecked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "required": [
+        "id",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The operation id, or the method and path (get:/pets) when the operation has none. It is the id of the operation's item with level 'operation'."
+        },
+        "method": {
+          "type": "string",
+          "description": "The HTTP method, for an operation of an HTTP API. An operation that is not HTTP (such as a tool of an MCP server) has no method or path."
+        },
+        "path": {
+          "description": "The path template, for an operation of an HTTP API.",
+          "type": "string"
+        },
+        "matchedBy": {
+          "description": "Consumer only. 'spec' when the operation was matched to the provider specification, 'code' when identified by the method and path template in the code.",
+          "enum": [
+            "spec",
+            "code"
+          ]
+        },
+        "callSites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "description": "The items of the operation. Exactly one has level 'operation' and carries the operation's own evidence.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          },
+          "contains": {
+            "type": "object",
+            "required": [
+              "level"
+            ],
+            "properties": {
+              "level": {
+                "const": "operation"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        "suggestions": {
+          "type": "object",
+          "properties": {
+            "coveringArray": {
+              "type": "object",
+              "required": [
+                "strength",
+                "parameters",
+                "rows",
+                "truncated"
+              ],
+              "properties": {
+                "strength": {
+                  "const": 2
+                },
+                "parameters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "cap": {
+                  "type": "integer"
+                },
+                "truncated": {
+                  "description": "True when the cap cut the array short.",
+                  "type": "boolean"
+                },
+                "valuesLimited": {
+                  "description": "True when a parameter had more values than the large-enum limit and was cut.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "totals": {
+          "description": "Per-operation totals, same shape as the report totals.",
+          "$ref": "#/$defs/totals"
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pair"
+          },
+          "description": "Provider. Input -> response pairs. Consumers use items with level 'inputResponse' instead."
+        },
+        "crossCoverage": {
+          "$ref": "#/$defs/crossCoverage"
+        },
+        "notMeasured": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notMeasured"
+          }
+        }
+      }
+    },
+    "pair": {
+      "description": "Provider. An input combination and the response it produced.",
+      "type": "object",
+      "required": [
+        "id",
+        "inputs",
+        "response",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the input items the test chose."
+        },
+        "response": {
+          "type": "string",
+          "description": "Id of the response item."
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/testRef"
+          }
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        }
+      }
+    },
+    "provenance": {
+      "description": "The evidence for an item, a pair or a covered combination. The reader derives the state from it (see the table in the schema description).",
+      "type": "object",
+      "required": [
+        "evidence"
+      ],
+      "properties": {
+        "evidence": {
+          "enum": [
+            "declared",
+            "observed",
+            "asserted",
+            "waived"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the evidence is only observed: failing or implicit. A reader treats a reason it does not know as implicit. Null or left out for the other kinds of evidence."
+        },
+        "generation": {
+          "description": "How the evidence arose. Null or left out when nothing touched the item.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/generation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "waiver": {
+          "$ref": "#/$defs/waiver"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence": {
+                "const": "waived"
+              }
+            },
+            "required": [
+              "evidence"
+            ]
+          },
+          "then": {
+            "required": [
+              "waiver"
+            ]
+          }
+        }
+      ]
+    },
+    "testRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "testcase"
+          ],
+          "properties": {
+            "type": {
+              "const": "drift"
+            },
+            "testcase": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "pact",
+            "description"
+          ],
+          "properties": {
+            "type": {
+              "const": "pact"
+            },
+            "pact": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "providerStates": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "verification": {
+              "description": "Link to the provider verification result; a failed verification does not change coverage.",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "operations",
+        "responses",
+        "inputs"
+      ],
+      "properties": {
+        "operations": {
+          "$ref": "#/$defs/levelTotal"
+        },
+        "responses": {
+          "$ref": "#/$defs/levelTotal"
+        },
+        "inputs": {
+          "type": "object",
+          "required": [
+            "valid",
+            "invalid"
+          ],
+          "properties": {
+            "valid": {
+              "$ref": "#/$defs/levelTotal"
+            },
+            "invalid": {
+              "description": "Null for a consumer, which does not measure invalid inputs (null is not 0 of 0).",
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/levelTotal"
+                }
+              ]
+            }
+          }
+        },
+        "responseFields": {
+          "$ref": "#/$defs/levelTotal"
+        },
+        "inputResponse": {
+          "description": "Input -> response: the provider's operations[].pairs, or the consumer's items with level inputResponse. Declared is always 0, so there is no percentage.",
+          "$ref": "#/$defs/levelTotal"
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "The items of each level, counted by evidence. For the report, the sum over the operations."
+    },
+    "unresolved": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "call",
+            "interaction"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "interaction": {
+          "$ref": "#/$defs/testRef"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "waiver": {
+      "description": "Why an item is excluded, and who decided. Only with evidence waived.",
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "by": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the exclusion is configured, such as the test case file."
+        }
+      }
+    }
+  }
+}
