@@ -38,6 +38,7 @@ namespace PactNet.Matchers
         public static IMatcher Equality(dynamic example);
         public static IMatcher Null();
         public static IMatcher Include(string example);
+        public static IMatcher ArrayContains(ICollection<dynamic> variations);
     }
 }
 ```
@@ -320,6 +321,7 @@ namespace PactNet
         IMessageBuilderV4 Given(string providerState);
         IMessageBuilderV4 Given(string providerState, IDictionary<string, string> parameters);
         IMessageBuilderV4 WithMetadata(string key, string value);
+        IMessageBuilderV4 WithReference(string group, string name, string value);
         IConfiguredMessageVerifier WithJsonContent(dynamic body);
         IConfiguredMessageVerifier WithJsonContent(dynamic body, JsonSerializerOptions settings);
     }
@@ -353,6 +355,13 @@ namespace PactNet
         public static IPactBuilderV4 WithHttpInteractions(this IPactV4 pact, int? port = null, IPAddress host = IPAddress.Loopback);
         public static IMessagePactBuilderV3 WithMessageInteractions(this IPactV3 pact);
         public static IMessagePactBuilderV4 WithMessageInteractions(this IPactV4 pact);
+        public static ISyncMessagePactBuilderV4 WithSynchronousMessageInteractions(this IPactV4 pact);
+        public static ISynchronousPluginPactBuilderV4 WithSynchronousPluginInteractions(this IPactV4 pact,
+            string pluginName,
+            string pluginVersion,
+            string transport = null,
+            int? port = null,
+            IPAddress host = IPAddress.Loopback);
     }
 }
 ```
@@ -417,6 +426,7 @@ namespace PactNet.Verifier
         IPactBrokerOptions PublishResults(string providerVersion, Action<IPactBrokerPublishOptions> configure);
         IPactBrokerOptions PublishResults(bool condition, string providerVersion);
         IPactBrokerOptions PublishResults(bool condition, string providerVersion, Action<IPactBrokerPublishOptions> configure);
+        IPactBrokerOptions NoPactsIsError(bool isError);
     }
 }
 ```
@@ -443,6 +453,7 @@ namespace PactNet.Verifier
     public class PactVerifierConfig
     {
         public PactLogLevel LogLevel { get; set; }
+        public string MessageProviderHost { get; set; }
         public IEnumerable<IOutput> Outputters { get; set; }
     }
 }
