@@ -274,14 +274,31 @@ def check_skill_frontmatter(errors: list[str], plugin_dirs: dict[str, Path]) -> 
             check_frontmatter(errors, skill_md, ("name", "description"))
 
 
+# Any shell expansion of the plugin root, e.g. $CLAUDE_PLUGIN_ROOT or ${CLAUDE_PLUGIN_ROOT}.
+PLUGIN_ROOT_EXPANSION = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT")
+# The only accepted form: a double-quoted executable under the plugin root, optionally followed by arguments.
+QUOTED_PLUGIN_ROOT_COMMAND = re.compile(r'^"\$\{CLAUDE_PLUGIN_ROOT\}/([^"$`\\]+)"(?:\s.*)?$', re.DOTALL)
+
+
 def check_hook_command(errors: list[str], hooks_path: Path, plugin_dir: Path, hook: Any) -> None:
     if not isinstance(hook, dict):
         fail(errors, f"{hooks_path.relative_to(REPO_ROOT)}: command hook must be an object")
         return
     command = hook.get("command")
-    if isinstance(command, str) and command.startswith("${CLAUDE_PLUGIN_ROOT}/"):
-        command_path = plugin_dir / command.removeprefix("${CLAUDE_PLUGIN_ROOT}/")
-        if not command_path.is_file():
+    if isinstance(command, str):
+        # Hook commands run through /bin/sh. An unquoted plugin root word-splits on spaces in the install path, so a
+        # command that expands it must be exactly: "${CLAUDE_PLUGIN_ROOT}/<script>" [args]. Other commands are ignored.
+        if not PLUGIN_ROOT_EXPANSION.search(command):
+            return
+        match = QUOTED_PLUGIN_ROOT_COMMAND.match(command)
+        if match is None or PLUGIN_ROOT_EXPANSION.search(command[match.end(1) :]):
+            fail(
+                errors,
+                f"{hooks_path.relative_to(REPO_ROOT)}: command must start with "
+                f'"${{CLAUDE_PLUGIN_ROOT}}/<script>" in double quotes and not expand it elsewhere: {command}',
+            )
+            return
+        if not (plugin_dir / match.group(1)).is_file():
             fail(errors, f"{hooks_path.relative_to(REPO_ROOT)}: command does not exist: {command}")
 
 
