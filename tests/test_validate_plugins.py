@@ -112,5 +112,68 @@ def test_updates_all_manifests_for_a_marketplace_plugin(tmp_path: Path, monkeypa
     assert all(json.loads(path.read_text())["version"] == "1.2.3" for path in updated_paths)
 
 
+def run_hook_check(tmp_path: Path, command: str, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    plugin_dir = create_plugin(tmp_path)
+    script = plugin_dir / "hooks" / "run.sh"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/bin/sh\n")
+    hooks_path = plugin_dir / "hooks" / "hooks.json"
+    monkeypatch.setattr(validate_plugins, "REPO_ROOT", tmp_path)
+    errors: list[str] = []
+    validate_plugins.check_hook_command(errors, hooks_path, plugin_dir, {"type": "command", "command": command})
+    return errors
+
+
+def test_hook_command_accepts_quoted_plugin_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert run_hook_check(tmp_path, '"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh"', monkeypatch) == []
+
+
+def test_hook_command_rejects_unquoted_plugin_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    errors = run_hook_check(tmp_path, "${CLAUDE_PLUGIN_ROOT}/hooks/run.sh", monkeypatch)
+    assert len(errors) == 1 and "double quotes" in errors[0]
+
+
+def test_hook_command_still_checks_quoted_script_exists(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    errors = run_hook_check(tmp_path, '"${CLAUDE_PLUGIN_ROOT}/hooks/missing.sh"', monkeypatch)
+    assert len(errors) == 1 and "does not exist" in errors[0]
+
+
+def test_hook_command_checks_script_when_quoted_with_arguments(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ok = run_hook_check(tmp_path, '"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" --flag', monkeypatch)
+    assert ok == []
+    errors = run_hook_check(tmp_path, '"${CLAUDE_PLUGIN_ROOT}/hooks/missing.sh" --flag', monkeypatch)
+    assert len(errors) == 1 and "does not exist" in errors[0]
+
+
+def test_hook_command_rejects_unquoted_plugin_root_with_leading_whitespace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    errors = run_hook_check(tmp_path, " ${CLAUDE_PLUGIN_ROOT}/hooks/run.sh", monkeypatch)
+    assert len(errors) == 1 and "double quotes" in errors[0]
+
+
+def test_hook_command_ignores_literal_mentions_of_plugin_root_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert run_hook_check(tmp_path, "echo CLAUDE_PLUGIN_ROOT", monkeypatch) == []
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "'${CLAUDE_PLUGIN_ROOT}/hooks/run.sh'",
+        '"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh" ${CLAUDE_PLUGIN_ROOT}/data',
+        "sh -c ${CLAUDE_PLUGIN_ROOT}/hooks/run.sh",
+        "'\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"'",
+        '"\\${CLAUDE_PLUGIN_ROOT}/hooks/run.sh"',
+    ],
+)
+def test_hook_command_rejects_plugin_root_outside_double_quotes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    errors = run_hook_check(tmp_path, command, monkeypatch)
+    assert len(errors) == 1 and "double quotes" in errors[0]
+
+
 def test_repository_assets_are_valid() -> None:
     assert validate_plugins.main() == 0
