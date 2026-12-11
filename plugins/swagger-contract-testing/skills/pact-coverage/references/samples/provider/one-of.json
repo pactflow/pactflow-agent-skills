@@ -1,0 +1,392 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "tool": "drift-generate-results@0.3.0",
+    "generationMethod": "organic",
+    "coverageModelRef": {
+      "namespace": "payments-oas",
+      "spec": "OAS 3.0.4 'Payments API (coverage example C2, oneOf branches)' basic mode (normalized)",
+      "specHash": "sha256:fabe61fe93a463fd3a4779da852fb82b5aa3bc6ce212da112204b61f9dffd4f5",
+      "modelVersion": "oas-coverage/5",
+      "policy": {
+        "largeEnumLimit": 5,
+        "maxDepth": 1,
+        "maxFieldPairs": 200
+      }
+    }
+  },
+  "policy": {
+    "largeEnumLimit": 5,
+    "maxDepth": 1,
+    "maxFieldPairs": 200
+  },
+  "operations": [
+    {
+      "id": "createPayment",
+      "method": "post",
+      "path": "/payments",
+      "items": [
+        {
+          "id": "createPayment",
+          "level": "operation",
+          "label": "createPayment",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "createPayment_Card"
+            }
+          ]
+        },
+        {
+          "id": "createPayment:response:200:application/json",
+          "level": "response",
+          "label": "createPayment:response:200:application/json",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "createPayment_Card"
+            }
+          ]
+        },
+        {
+          "id": "createPayment:response:400",
+          "level": "response",
+          "label": "createPayment:response:400",
+          "kind": "response",
+          "status": "400",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createPayment:body:variant=CardPayment",
+          "level": "validInput",
+          "label": "createPayment:body:variant=CardPayment",
+          "kind": "field",
+          "variant": "CardPayment",
+          "in": "body",
+          "class": "variant",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "createPayment_Card"
+            }
+          ]
+        },
+        {
+          "id": "createPayment:body:variant=BankTransferPayment",
+          "level": "validInput",
+          "label": "createPayment:body:variant=BankTransferPayment",
+          "kind": "field",
+          "variant": "BankTransferPayment",
+          "in": "body",
+          "class": "variant",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        }
+      ],
+      "pairs": [
+        {
+          "id": "createPayment:pair:1",
+          "inputs": [
+            "createPayment:body:variant=CardPayment"
+          ],
+          "response": "createPayment:response:200:application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "createPayment_Card"
+            }
+          ]
+        }
+      ],
+      "notMeasured": [
+        {
+          "location": "body(CardPayment).amount",
+          "reason": "variantNegative"
+        },
+        {
+          "location": "body(CardPayment).card",
+          "reason": "variantNegative"
+        },
+        {
+          "location": "body(CardPayment).card",
+          "reason": "depth",
+          "depth": 1
+        },
+        {
+          "location": "body(CardPayment).type",
+          "reason": "variantNegative"
+        },
+        {
+          "location": "body(BankTransferPayment).amount",
+          "reason": "variantNegative"
+        },
+        {
+          "location": "body(BankTransferPayment).iban",
+          "reason": "variantNegative"
+        },
+        {
+          "location": "body(BankTransferPayment).type",
+          "reason": "variantNegative"
+        }
+      ],
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 2,
+            "asserted": 1,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 1,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
+    },
+    {
+      "id": "getPayment",
+      "method": "get",
+      "path": "/payments/{id}",
+      "items": [
+        {
+          "id": "getPayment",
+          "level": "operation",
+          "label": "getPayment",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "getPayment_Success"
+            }
+          ]
+        },
+        {
+          "id": "getPayment:response:200:application/json:variant=SuccessShape",
+          "level": "response",
+          "label": "getPayment:response:200:application/json:variant=SuccessShape",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "variant": "SuccessShape",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C2: oneOf branch coverage",
+              "operation": "getPayment_Success"
+            }
+          ]
+        },
+        {
+          "id": "getPayment:response:200:application/json:variant=ErrorShape",
+          "level": "response",
+          "label": "getPayment:response:200:application/json:variant=ErrorShape",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "variant": "ErrorShape",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        }
+      ],
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        }
+      }
+    }
+  ],
+  "totals": {
+    "operations": {
+      "total": 2,
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "responses": {
+      "total": 4,
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 2,
+      "waived": 0
+    },
+    "inputs": {
+      "valid": {
+        "total": 2,
+        "asserted": 1,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 1,
+        "waived": 0
+      },
+      "invalid": {
+        "total": 0,
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 0,
+        "waived": 0
+      }
+    },
+    "inputResponse": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    }
+  }
+}
