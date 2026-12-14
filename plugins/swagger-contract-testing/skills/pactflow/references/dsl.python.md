@@ -141,9 +141,9 @@ File: src/pact/verifier.py
 class Verifier:
     def __init__(name: str, host: str | None = None) -> None
     def add_transport(*, url: str | None = None, protocol: str | None = None, port: int | None = None, path: str | None = None, scheme: str | None = None) -> Self
-    def message_handler(handler: Callable[..., Message] | dict[str, Callable[..., Message] | Message | bytes]) -> Self
+    def message_handler(handler: Callable[..., Message | Awaitable[Message]] | dict[ str, Callable[..., Message | Awaitable[Message]] | Message | bytes, ], *, runner: AsyncRunner | None = None) -> Self
     def filter(description: str | None = None, *, state: str | None = None, no_state: bool = False) -> Self
-    def state_handler(handler: Callable[..., None] | Mapping[str, Callable[..., None]] | StateHandlerUrl, *, teardown: bool = False, body: bool | None = None) -> Self
+    def state_handler(handler: Callable[..., Awaitable[None] | None] | Mapping[str, Callable[..., Awaitable[None] | None]] | StateHandlerUrl, *, teardown: bool = False, body: bool | None = None, runner: AsyncRunner | None = None) -> Self
     def disable_ssl_verification() -> Self
     def set_request_timeout(timeout: int) -> Self
     def set_coloured_output(*, enabled: bool = True) -> Self
