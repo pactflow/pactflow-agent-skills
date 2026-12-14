@@ -4,6 +4,49 @@ All notable changes to this project are documented in this file. The format is b
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-14
+
+### Added
+
+- Add drift mcp plugin support (#123)
+### Dependencies
+
+- Update dependency boto3 to v1.43.121 (#112)
+- Update dependency ruff to v0.17.3 (#113)
+- Update astral-sh/setup-uv action to v10.3.3 (#115)
+- Update dependency mypy to v2.4.1 (#116)
+- Lock file maintenance (#114)
+- Update dependency boto3 to v1.43.122 (#117)
+- Update dependency boto3 to v1.43.123 (#118)
+- Update dependency ruff to v0.17.4 (#122)
+- Update dependency boto3 to v1.43.125 (#121)
+- Update dependency zizmor to v1.32.0 (#119)
+- Lock file maintenance (#120)
+- Update dependency boto3 to v1.43.126 (#125)
+- Update dependency boto3 to v1.44.0 (#126)
+- Update dependency boto3 to v1.44.1 (#129)
+- Update dependency ruff to v0.17.5 (#130)
+- Update dependency boto3 to v1.44.3 (#131)
+- Update actions/dependency-review-action action to v5.0.1 (#133)
+- Update dependency boto3 to v1.44.6 (#132)
+- Update dependency ruff to v0.17.6 (#136)
+- Update dependency boto3 to v1.44.7 (#137)
+- Update astral-sh/setup-uv action to v10.4.0 (#138)
+- Update dependency boto3 to v1.44.9 (#139)
+- Update dependency boto3 to v1.44.11 (#142)
+- Update dependency zizmor to v1.33.1 (#140)
+- Update dependency boto3 to v1.44.12 (#143)
+- Update dependency filelock to v4.3.0 [security] (#147)
+- Update astral-sh/setup-uv action to v10.4.1 (#145)
+- Update dependency boto3 to v1.44.18 (#144)
+- Update astral-sh/setup-uv action to v10.4.2 (#149)
+- Update dependency boto3 to v1.44.19 (#151)
+- Update dependency boto3 to v1.44.22 (#153)
+- Update dependency ruff to v0.17.7 (#155)
+### Fixed
+
+- Quote hooks commands for claude desktop (#152)
+
 ## [1.4.0] - 2026-10-30
 
 ### Added
