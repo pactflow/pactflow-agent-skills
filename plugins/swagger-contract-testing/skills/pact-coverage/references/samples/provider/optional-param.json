@@ -1,0 +1,394 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "tool": "drift-generate-results@0.3.0",
+    "generationMethod": "organic",
+    "coverageModelRef": {
+      "namespace": "products-oas",
+      "spec": "OAS 3.0.4 'Products API (coverage example C3, optional parameter)' basic mode (normalized)",
+      "specHash": "sha256:2da83d469c54472bdb7aa2304cc93345ced1c55a4f55f1d81302ad12c8b22f97",
+      "modelVersion": "oas-coverage/5",
+      "policy": {
+        "largeEnumLimit": 5,
+        "maxDepth": 1,
+        "maxFieldPairs": 200
+      }
+    }
+  },
+  "policy": {
+    "largeEnumLimit": 5,
+    "maxDepth": 1,
+    "maxFieldPairs": 200
+  },
+  "operations": [
+    {
+      "id": "listProducts",
+      "method": "get",
+      "path": "/products",
+      "items": [
+        {
+          "id": "listProducts",
+          "level": "operation",
+          "label": "listProducts",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 3,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_Default"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_OffsetWithoutLimit"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_WithLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:response:200:application/json",
+          "level": "response",
+          "label": "listProducts:response:200:application/json",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 3,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_Default"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_OffsetWithoutLimit"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_WithLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:query.limit:present",
+          "level": "validInput",
+          "label": "listProducts:query.limit:present",
+          "kind": "param",
+          "in": "query",
+          "name": "limit",
+          "class": "present",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_WithLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:query.limit:absent",
+          "level": "validInput",
+          "label": "listProducts:query.limit:absent",
+          "kind": "param",
+          "in": "query",
+          "name": "limit",
+          "class": "absent",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_Default"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_OffsetWithoutLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:query.offset:present",
+          "level": "validInput",
+          "label": "listProducts:query.offset:present",
+          "kind": "param",
+          "in": "query",
+          "name": "offset",
+          "class": "present",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_OffsetWithoutLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:query.offset:absent",
+          "level": "validInput",
+          "label": "listProducts:query.offset:absent",
+          "kind": "param",
+          "in": "query",
+          "name": "offset",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_Default"
+            },
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_WithLimit"
+            }
+          ]
+        }
+      ],
+      "pairs": [
+        {
+          "id": "listProducts:pair:1",
+          "inputs": [
+            "listProducts:query.limit:absent",
+            "listProducts:query.offset:present"
+          ],
+          "response": "listProducts:response:200:application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_OffsetWithoutLimit"
+            }
+          ]
+        },
+        {
+          "id": "listProducts:pair:2",
+          "inputs": [
+            "listProducts:query.limit:present"
+          ],
+          "response": "listProducts:response:200:application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C3: optional parameter present and absent",
+              "operation": "listProducts_WithLimit"
+            }
+          ]
+        }
+      ],
+      "crossCoverage": {
+        "strength": 2,
+        "fieldPairs": [
+          {
+            "fields": [
+              "listProducts:query.limit",
+              "listProducts:query.offset"
+            ],
+            "total": 4,
+            "covered": [
+              {
+                "values": [
+                  "listProducts:query.limit:absent",
+                  "listProducts:query.offset:present"
+                ],
+                "provenance": {
+                  "evidence": "asserted",
+                  "reason": null,
+                  "generation": "organic"
+                },
+                "tests": [
+                  {
+                    "type": "drift",
+                    "testcase": "C3: optional parameter present and absent",
+                    "operation": "listProducts_OffsetWithoutLimit"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "total": 4,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 3,
+          "waived": 0
+        }
+      },
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 4,
+            "asserted": 3,
+            "observed": {
+              "failing": 0,
+              "implicit": 1
+            },
+            "declared": 0,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 2,
+          "asserted": 2,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
+    }
+  ],
+  "crossCoverage": {
+    "strength": 2,
+    "totals": {
+      "total": 4,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 3,
+      "waived": 0
+    }
+  },
+  "totals": {
+    "operations": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "responses": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "inputs": {
+      "valid": {
+        "total": 4,
+        "asserted": 3,
+        "observed": {
+          "failing": 0,
+          "implicit": 1
+        },
+        "declared": 0,
+        "waived": 0
+      },
+      "invalid": {
+        "total": 0,
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 0,
+        "waived": 0
+      }
+    },
+    "inputResponse": {
+      "total": 2,
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    }
+  }
+}

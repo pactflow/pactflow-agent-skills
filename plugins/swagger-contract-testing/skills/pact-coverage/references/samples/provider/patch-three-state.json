@@ -1,0 +1,1163 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "tool": "drift-generate-results@0.3.0",
+    "generationMethod": "organic",
+    "coverageModelRef": {
+      "namespace": "products-oas",
+      "spec": "OAS 3.0.4 'Products API (coverage example G4, PATCH and three-state fields)' basic mode (normalized)",
+      "specHash": "sha256:2b1aa410290c161e9632444bc4aeebbd460946f1811c047ef9c31f8c4f9cb3f0",
+      "modelVersion": "oas-coverage/5",
+      "policy": {
+        "largeEnumLimit": 5,
+        "maxDepth": 1,
+        "maxFieldPairs": 200
+      }
+    }
+  },
+  "policy": {
+    "largeEnumLimit": 5,
+    "maxDepth": 1,
+    "maxFieldPairs": 200
+  },
+  "operations": [
+    {
+      "id": "patchProduct",
+      "method": "patch",
+      "path": "/products/{id}",
+      "items": [
+        {
+          "id": "patchProduct",
+          "level": "operation",
+          "label": "patchProduct",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:response:200:application/json",
+          "level": "response",
+          "label": "patchProduct:response:200:application/json",
+          "kind": "response",
+          "status": "200",
+          "mediaType": "application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:response:404",
+          "level": "response",
+          "label": "patchProduct:response:404",
+          "kind": "response",
+          "status": "404",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.brand:present",
+          "level": "validInput",
+          "label": "patchProduct:body.brand:present",
+          "kind": "field",
+          "in": "body",
+          "name": "brand",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.brand:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.brand:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "brand",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.brand:null",
+          "level": "validInput",
+          "label": "patchProduct:body.brand:null",
+          "kind": "field",
+          "in": "body",
+          "name": "brand",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.category:present",
+          "level": "validInput",
+          "label": "patchProduct:body.category:present",
+          "kind": "field",
+          "in": "body",
+          "name": "category",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.category:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.category:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "category",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.category:null",
+          "level": "validInput",
+          "label": "patchProduct:body.category:null",
+          "kind": "field",
+          "in": "body",
+          "name": "category",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.colour:present",
+          "level": "validInput",
+          "label": "patchProduct:body.colour:present",
+          "kind": "field",
+          "in": "body",
+          "name": "colour",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.colour:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.colour:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "colour",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.colour:null",
+          "level": "validInput",
+          "label": "patchProduct:body.colour:null",
+          "kind": "field",
+          "in": "body",
+          "name": "colour",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.description:present",
+          "level": "validInput",
+          "label": "patchProduct:body.description:present",
+          "kind": "field",
+          "in": "body",
+          "name": "description",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.description:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.description:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "description",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.description:null",
+          "level": "validInput",
+          "label": "patchProduct:body.description:null",
+          "kind": "field",
+          "in": "body",
+          "name": "description",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.discontinued:present",
+          "level": "validInput",
+          "label": "patchProduct:body.discontinued:present",
+          "kind": "field",
+          "in": "body",
+          "name": "discontinued",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.discontinued:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.discontinued:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "discontinued",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.discontinued:null",
+          "level": "validInput",
+          "label": "patchProduct:body.discontinued:null",
+          "kind": "field",
+          "in": "body",
+          "name": "discontinued",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.name:present",
+          "level": "validInput",
+          "label": "patchProduct:body.name:present",
+          "kind": "field",
+          "in": "body",
+          "name": "name",
+          "class": "present",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.name:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.name:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "name",
+          "class": "absent",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.name:null",
+          "level": "validInput",
+          "label": "patchProduct:body.name:null",
+          "kind": "field",
+          "in": "body",
+          "name": "name",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.price:present",
+          "level": "validInput",
+          "label": "patchProduct:body.price:present",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "present",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.price:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.price:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "absent",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.price:null",
+          "level": "validInput",
+          "label": "patchProduct:body.price:null",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.sku:present",
+          "level": "validInput",
+          "label": "patchProduct:body.sku:present",
+          "kind": "field",
+          "in": "body",
+          "name": "sku",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.sku:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.sku:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "sku",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.sku:null",
+          "level": "validInput",
+          "label": "patchProduct:body.sku:null",
+          "kind": "field",
+          "in": "body",
+          "name": "sku",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.stock:present",
+          "level": "validInput",
+          "label": "patchProduct:body.stock:present",
+          "kind": "field",
+          "in": "body",
+          "name": "stock",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.stock:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.stock:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "stock",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.stock:null",
+          "level": "validInput",
+          "label": "patchProduct:body.stock:null",
+          "kind": "field",
+          "in": "body",
+          "name": "stock",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.weight:present",
+          "level": "validInput",
+          "label": "patchProduct:body.weight:present",
+          "kind": "field",
+          "in": "body",
+          "name": "weight",
+          "class": "present",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "patchProduct:body.weight:absent",
+          "level": "validInput",
+          "label": "patchProduct:body.weight:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "weight",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        },
+        {
+          "id": "patchProduct:body.weight:null",
+          "level": "validInput",
+          "label": "patchProduct:body.weight:null",
+          "kind": "field",
+          "in": "body",
+          "name": "weight",
+          "class": "null",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        }
+      ],
+      "pairs": [
+        {
+          "id": "patchProduct:pair:1",
+          "inputs": [
+            "patchProduct:body.name:present",
+            "patchProduct:body.price:present"
+          ],
+          "response": "patchProduct:response:200:application/json",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "G4: PATCH and three-state fields",
+              "operation": "patchProduct_NameAndPrice"
+            }
+          ]
+        }
+      ],
+      "crossCoverage": {
+        "strength": 2,
+        "fieldPairs": [
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.category"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.colour"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.description"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.discontinued"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.name"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.brand",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.colour"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.description"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.discontinued"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.name"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.category",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.description"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.discontinued"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.name"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.colour",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.discontinued"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.name"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.description",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.discontinued",
+              "patchProduct:body.name"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.discontinued",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.discontinued",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.discontinued",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.discontinued",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.name",
+              "patchProduct:body.price"
+            ],
+            "total": 9,
+            "covered": [
+              {
+                "values": [
+                  "patchProduct:body.name:present",
+                  "patchProduct:body.price:present"
+                ],
+                "provenance": {
+                  "evidence": "asserted",
+                  "reason": null,
+                  "generation": "organic"
+                },
+                "tests": [
+                  {
+                    "type": "drift",
+                    "testcase": "G4: PATCH and three-state fields",
+                    "operation": "patchProduct_NameAndPrice"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fields": [
+              "patchProduct:body.name",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.name",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.name",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.price",
+              "patchProduct:body.sku"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.price",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.price",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.sku",
+              "patchProduct:body.stock"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.sku",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          },
+          {
+            "fields": [
+              "patchProduct:body.stock",
+              "patchProduct:body.weight"
+            ],
+            "total": 9,
+            "covered": []
+          }
+        ],
+        "totals": {
+          "total": 405,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 404,
+          "waived": 0
+        }
+      },
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 30,
+            "asserted": 2,
+            "observed": {
+              "failing": 0,
+              "implicit": 8
+            },
+            "declared": 20,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 0,
+            "asserted": 0,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
+    }
+  ],
+  "crossCoverage": {
+    "strength": 2,
+    "totals": {
+      "total": 405,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 404,
+      "waived": 0
+    }
+  },
+  "totals": {
+    "operations": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "responses": {
+      "total": 2,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
+    },
+    "inputs": {
+      "valid": {
+        "total": 30,
+        "asserted": 2,
+        "observed": {
+          "failing": 0,
+          "implicit": 8
+        },
+        "declared": 20,
+        "waived": 0
+      },
+      "invalid": {
+        "total": 0,
+        "asserted": 0,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 0,
+        "waived": 0
+      }
+    },
+    "inputResponse": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    }
+  }
+}

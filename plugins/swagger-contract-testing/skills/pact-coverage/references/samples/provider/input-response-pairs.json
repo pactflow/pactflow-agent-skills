@@ -1,0 +1,354 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "tool": "drift-generate-results@0.3.0",
+    "generationMethod": "organic",
+    "coverageModelRef": {
+      "namespace": "products-oas",
+      "spec": "OAS 3.0.4 'Products API (coverage example C4, input to response pairs)' basic mode (normalized)",
+      "specHash": "sha256:5db65c09a4b0981a7559e26cda6f5be6fb5361bf8c0c573ac68ecdd2412376d6",
+      "modelVersion": "oas-coverage/5",
+      "policy": {
+        "largeEnumLimit": 5,
+        "maxDepth": 1,
+        "maxFieldPairs": 200
+      }
+    }
+  },
+  "policy": {
+    "largeEnumLimit": 5,
+    "maxDepth": 1,
+    "maxFieldPairs": 200
+  },
+  "operations": [
+    {
+      "id": "createProduct",
+      "method": "post",
+      "path": "/products",
+      "items": [
+        {
+          "id": "createProduct",
+          "level": "operation",
+          "label": "createProduct",
+          "kind": "operation",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 3,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_MissingName"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NegativePrice"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NoName"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:response:201:application/json",
+          "level": "response",
+          "label": "createProduct:response:201:application/json",
+          "kind": "response",
+          "status": "201",
+          "mediaType": "application/json",
+          "provenance": {
+            "evidence": "declared",
+            "reason": null,
+            "generation": null
+          },
+          "occurrenceCount": 0,
+          "tests": []
+        },
+        {
+          "id": "createProduct:response:400",
+          "level": "response",
+          "label": "createProduct:response:400",
+          "kind": "response",
+          "status": "400",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 3,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_MissingName"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NegativePrice"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NoName"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:body.name:missing",
+          "level": "invalidInput",
+          "label": "createProduct:body.name:missing",
+          "kind": "field",
+          "in": "body",
+          "name": "name",
+          "class": "missing",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_MissingName"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NoName"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:body.price:present",
+          "level": "validInput",
+          "label": "createProduct:body.price:present",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "present",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 2,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NegativePrice"
+            },
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NoName"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:body.price:absent",
+          "level": "validInput",
+          "label": "createProduct:body.price:absent",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "absent",
+          "provenance": {
+            "evidence": "observed",
+            "reason": "implicit",
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_MissingName"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:body.price:invalid",
+          "level": "invalidInput",
+          "label": "createProduct:body.price:invalid",
+          "kind": "field",
+          "in": "body",
+          "name": "price",
+          "class": "invalid",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "occurrenceCount": 1,
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NegativePrice"
+            }
+          ]
+        }
+      ],
+      "pairs": [
+        {
+          "id": "createProduct:pair:1",
+          "inputs": [
+            "createProduct:body.price:present",
+            "createProduct:body.price:invalid"
+          ],
+          "response": "createProduct:response:400",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NegativePrice"
+            }
+          ]
+        },
+        {
+          "id": "createProduct:pair:2",
+          "inputs": [
+            "createProduct:body.name:missing",
+            "createProduct:body.price:present"
+          ],
+          "response": "createProduct:response:400",
+          "provenance": {
+            "evidence": "asserted",
+            "reason": null,
+            "generation": "organic"
+          },
+          "tests": [
+            {
+              "type": "drift",
+              "testcase": "C4: input to response pair versus co-occurrence",
+              "operation": "createProduct_NoName"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "operations": {
+          "total": 1,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        },
+        "responses": {
+          "total": 2,
+          "asserted": 1,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 1,
+          "waived": 0
+        },
+        "inputs": {
+          "valid": {
+            "total": 2,
+            "asserted": 1,
+            "observed": {
+              "failing": 0,
+              "implicit": 1
+            },
+            "declared": 0,
+            "waived": 0
+          },
+          "invalid": {
+            "total": 2,
+            "asserted": 2,
+            "observed": {
+              "failing": 0,
+              "implicit": 0
+            },
+            "declared": 0,
+            "waived": 0
+          }
+        },
+        "inputResponse": {
+          "total": 2,
+          "asserted": 2,
+          "observed": {
+            "failing": 0,
+            "implicit": 0
+          },
+          "declared": 0,
+          "waived": 0
+        }
+      }
+    }
+  ],
+  "totals": {
+    "operations": {
+      "total": 1,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    },
+    "responses": {
+      "total": 2,
+      "asserted": 1,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 1,
+      "waived": 0
+    },
+    "inputs": {
+      "valid": {
+        "total": 2,
+        "asserted": 1,
+        "observed": {
+          "failing": 0,
+          "implicit": 1
+        },
+        "declared": 0,
+        "waived": 0
+      },
+      "invalid": {
+        "total": 2,
+        "asserted": 2,
+        "observed": {
+          "failing": 0,
+          "implicit": 0
+        },
+        "declared": 0,
+        "waived": 0
+      }
+    },
+    "inputResponse": {
+      "total": 2,
+      "asserted": 2,
+      "observed": {
+        "failing": 0,
+        "implicit": 0
+      },
+      "declared": 0,
+      "waived": 0
+    }
+  }
+}
