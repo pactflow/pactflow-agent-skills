@@ -143,7 +143,7 @@ class Verifier:
     def add_transport(*, url: str | None = None, protocol: str | None = None, port: int | None = None, path: str | None = None, scheme: str | None = None) -> Self
     def message_handler(handler: Callable[..., Message | Awaitable[Message]] | dict[ str, Callable[..., Message | Awaitable[Message]] | Message | bytes, ], *, runner: AsyncRunner | None = None) -> Self
     def filter(description: str | None = None, *, state: str | None = None, no_state: bool = False) -> Self
-    def state_handler(handler: Callable[..., Awaitable[None] | None] | Mapping[str, Callable[..., Awaitable[None] | None]] | StateHandlerUrl, *, teardown: bool = False, body: bool | None = None, runner: AsyncRunner | None = None) -> Self
+    def state_handler(handler: Callable[ ..., Mapping[str, Any] | Awaitable[Mapping[str, Any] | None] | None ] | Mapping[ str, Callable[ ..., Mapping[str, Any] | Awaitable[Mapping[str, Any] | None] | None ], ] | StateHandlerUrl, *, teardown: bool = False, body: bool | None = None, runner: AsyncRunner | None = None) -> Self
     def disable_ssl_verification() -> Self
     def set_request_timeout(timeout: int) -> Self
     def set_coloured_output(*, enabled: bool = True) -> Self
