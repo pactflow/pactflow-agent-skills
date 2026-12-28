@@ -182,6 +182,7 @@ interface V4InteractionWithRequest {
     status: number | StatusCodeMatcher<number>,
     builder?: V4ResponseBuilderFunc,
   ): V4InteractionWithResponse;
+  withCompleteResponse(response: V4Response): V4InteractionWithResponse;
 }
 
 interface V4InteractionWithResponse {
